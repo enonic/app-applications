@@ -7,8 +7,8 @@
  * ('Started' / 'Stopped') as a dropdown offering the opposite state - a plain label for an
  * application the section must not stop. Then the sections
  *
- *   Details                   - Info, Version installed, Update available (with Update), Key,
- *                               Vendor (with a link to the vendor site), System required
+ *   Details                   - Info, Version installed, Last modified, Update available (with
+ *                               Update), Key, Vendor (with a link to the vendor site), System required
  *   Schemas                   - Content types, Pages, Parts, Layouts, Mixins, Form fragments, Macros
  *   Tasks                     - Key / Description per task
  *   Admin                     - Tools, Extensions
@@ -35,6 +35,7 @@ const SECTION = Object.freeze({
 const FIELD = Object.freeze({
   INFO: 'Info',
   VERSION_INSTALLED: 'Version installed',
+  LAST_MODIFIED: 'Last modified',
   UPDATE_AVAILABLE: 'Update available',
   KEY: 'Key',
   VENDOR: 'Vendor',
@@ -277,6 +278,12 @@ class ApplicationDetails extends DetailsPanel {
   // The installed version, e.g. '2.0.0.SNAPSHOT'
   getVersionInstalled() {
     return this.getFieldValue(SECTION.DETAILS, FIELD.VERSION_INSTALLED);
+  }
+
+  // When the application was installed, or its schema or descriptor last edited through XP's
+  // libraries, as a date and time in the browser's locale, e.g. 'Nov 27, 2026, 12:16 PM'
+  getLastModified() {
+    return this.getFieldValue(SECTION.DETAILS, FIELD.LAST_MODIFIED);
   }
 
   // The application key, e.g. 'com.enonic.uitest.simple_page'

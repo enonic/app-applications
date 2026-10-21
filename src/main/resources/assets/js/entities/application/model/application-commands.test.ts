@@ -24,6 +24,7 @@ import {
 import { $applicationUploads, queueUploads } from './application-uploads.store';
 import type { Application } from './application.types';
 import { loadApplication, loadApplications } from './applications.load';
+import { ForceRequiredError } from './force-required';
 
 vi.mock('../api/application-lifecycle.api', () => ({
   postStartApplications: vi.fn(),
@@ -45,7 +46,7 @@ vi.mock('./applications.load', () => ({
 }));
 
 function application(key: string, displayName: string): Application {
-  return { key, displayName, state: 'STOPPED', system: false, local: false };
+  return { key, displayName, state: 'STOPPED', system: false, local: false, codeless: false };
 }
 
 const booster = application('com.enonic.app.booster', 'Booster');
@@ -93,7 +94,9 @@ beforeEach(() => {
 
 describe('startApplications', () => {
   it('is silent on success and refetches the one row it changed', async () => {
-    vi.mocked(postStartApplications).mockReturnValue(okAsync({ failedKeys: [] }));
+    vi.mocked(postStartApplications).mockReturnValue(
+      okAsync({ failedKeys: [], forceRequiredKeys: [] }),
+    );
 
     await startApplications([booster], notify);
 
@@ -104,7 +107,9 @@ describe('startApplications', () => {
   });
 
   it('reloads the whole list after a bulk action rather than one row at a time', async () => {
-    vi.mocked(postStartApplications).mockReturnValue(okAsync({ failedKeys: [] }));
+    vi.mocked(postStartApplications).mockReturnValue(
+      okAsync({ failedKeys: [], forceRequiredKeys: [] }),
+    );
 
     await startApplications([booster, fathom], notify);
 
@@ -114,7 +119,9 @@ describe('startApplications', () => {
   });
 
   it('names the application the server refused to start, and resyncs only the one that started', async () => {
-    vi.mocked(postStartApplications).mockReturnValue(okAsync({ failedKeys: [fathom.key] }));
+    vi.mocked(postStartApplications).mockReturnValue(
+      okAsync({ failedKeys: [fathom.key], forceRequiredKeys: [] }),
+    );
 
     await startApplications([booster, fathom], notify);
 
@@ -125,7 +132,7 @@ describe('startApplications', () => {
 
   it('refetches nothing when the server refused every target', async () => {
     vi.mocked(postStartApplications).mockReturnValue(
-      okAsync({ failedKeys: [booster.key, fathom.key] }),
+      okAsync({ failedKeys: [booster.key, fathom.key], forceRequiredKeys: [] }),
     );
 
     await startApplications([booster, fathom], notify);
@@ -153,7 +160,9 @@ describe('startApplications', () => {
 
 describe('stopApplications', () => {
   it('names the application the server refused to stop', async () => {
-    vi.mocked(postStopApplications).mockReturnValue(okAsync({ failedKeys: [booster.key] }));
+    vi.mocked(postStopApplications).mockReturnValue(
+      okAsync({ failedKeys: [booster.key], forceRequiredKeys: [] }),
+    );
 
     await stopApplications([booster], notify);
 
@@ -181,6 +190,7 @@ describe('installApplication', () => {
     expect(postInstallApplicationFromUrl).toHaveBeenCalledWith({
       url: params.url,
       sha512: params.sha512,
+      force: false,
     });
     expect(notificationTexts()).toEqual(['Booster was installed']);
     // Core's key, not the market's: they need not be the same, so the response decides.
@@ -218,6 +228,30 @@ describe('installApplication', () => {
     await installApplication({ ...params, updating: true }, notify);
 
     expect(notificationTexts()).toEqual(['Could not update Booster: Conflict']);
+  });
+
+  // Core asking for force is a question for the operator, which the caller puts: a toast here would
+  // report a failure that is not one.
+  it('says nothing when core wants force, and hands the refusal back', async () => {
+    vi.mocked(postInstallApplicationFromUrl).mockReturnValue(
+      errAsync(new ForceRequiredError('Cannot install over codeless application')),
+    );
+
+    const result = await installApplication(params, notify);
+
+    expect(notificationTexts()).toEqual([]);
+    expect(loadApplication).not.toHaveBeenCalled();
+    expect(result._unsafeUnwrapErr()).toBeInstanceOf(ForceRequiredError);
+  });
+
+  it('passes force on to core', async () => {
+    vi.mocked(postInstallApplicationFromUrl).mockReturnValue(okAsync(installed));
+
+    await installApplication({ ...params, force: true }, notify);
+
+    expect(postInstallApplicationFromUrl).toHaveBeenCalledWith(
+      expect.objectContaining({ force: true }),
+    );
   });
 });
 
@@ -332,11 +366,41 @@ describe('uploadApplications', () => {
     ]);
     expect($applicationUploads.get()).toEqual({});
   });
+
+  // The jar is kept for the caller to ask about, and nothing is said of it meanwhile.
+  it('answers the jars core would only install over with force, and says nothing of them', async () => {
+    vi.mocked(postInstallApplicationFromFile)
+      .mockImplementationOnce(() =>
+        errAsync(new ForceRequiredError('Cannot install over codeless application')),
+      )
+      .mockImplementation(({ file }) =>
+        okAsync({ key: file.name, version: '1.0.0', displayName: file.name }),
+      );
+
+    const refused = await uploadApplications(jars, notify);
+
+    expect(refused.map(({ name }) => name)).toEqual(['booster.jar']);
+    expect(notificationTexts()).toEqual(['fathom.jar was installed', 'juke.jar was installed']);
+    expect($applicationUploads.get()).toEqual({});
+  });
+
+  it('sends force with every jar when told to, and answers none refused', async () => {
+    uploadsPerCall();
+
+    const refused = await uploadApplications(jars, notify, { force: true });
+
+    expect(refused).toEqual([]);
+    expect(
+      vi.mocked(postInstallApplicationFromFile).mock.calls.map(([{ force }]) => force),
+    ).toEqual([true, true, true]);
+  });
 });
 
 describe('uninstallApplications', () => {
   it('names every application that went, unlike Start and Stop', async () => {
-    vi.mocked(postUninstallApplications).mockReturnValue(okAsync({ failedKeys: [] }));
+    vi.mocked(postUninstallApplications).mockReturnValue(
+      okAsync({ failedKeys: [], forceRequiredKeys: [] }),
+    );
 
     await uninstallApplications([booster, fathom], notify);
 
@@ -346,20 +410,55 @@ describe('uninstallApplications', () => {
   // The deploy-directory case: the server refuses one target and takes the other, and the pair of
   // toasts is the only place that shows up.
   it('reports the refused application and the one that went', async () => {
-    vi.mocked(postUninstallApplications).mockReturnValue(okAsync({ failedKeys: [fathom.key] }));
+    vi.mocked(postUninstallApplications).mockReturnValue(
+      okAsync({ failedKeys: [fathom.key], forceRequiredKeys: [] }),
+    );
 
-    await uninstallApplications([booster, fathom], notify);
+    const refused = await uninstallApplications([booster, fathom], notify);
 
     expect(notificationTexts()).toEqual(['Could not uninstall Fathom', 'Booster was uninstalled']);
     expect(loadApplication).toHaveBeenCalledWith(booster.key);
+    expect(refused).toEqual([]);
+  });
+
+  // Core asking for force is the operator's question, which the caller puts: the application is
+  // handed back for it, nothing is said of it, and only what went is resynced.
+  it('answers the applications core would only uninstall with force, and says nothing of them', async () => {
+    vi.mocked(postUninstallApplications).mockReturnValue(
+      okAsync({ failedKeys: [], forceRequiredKeys: [fathom.key] }),
+    );
+
+    const refused = await uninstallApplications([booster, fathom], notify);
+
+    expect(refused).toEqual([fathom]);
+    expect(notificationTexts()).toEqual(['Booster was uninstalled']);
+    expect(loadApplication).toHaveBeenCalledWith(booster.key);
+    expect(loadApplications).not.toHaveBeenCalled();
   });
 
   it('claims nothing was uninstalled when the request itself fails', async () => {
     vi.mocked(postUninstallApplications).mockReturnValue(errAsync(new AppError('Forbidden')));
 
-    await uninstallApplications([booster], notify);
+    const refused = await uninstallApplications([booster], notify);
 
     expect(notificationTexts()).toEqual(['Could not uninstall Booster']);
     expect(loadApplication).not.toHaveBeenCalled();
+    expect(refused).toEqual([]);
+  });
+
+  // The flag is the confirmation's to pass: a codeless application goes with its descriptor and
+  // schema, and the dialog said so.
+  it('passes force on to core when told to, and leaves it off otherwise', async () => {
+    vi.mocked(postUninstallApplications).mockReturnValue(
+      okAsync({ failedKeys: [], forceRequiredKeys: [] }),
+    );
+
+    await uninstallApplications([booster], notify, { force: true });
+    await uninstallApplications([booster], notify);
+
+    expect(vi.mocked(postUninstallApplications).mock.calls.map(([, options]) => options)).toEqual([
+      { force: true },
+      { force: false },
+    ]);
   });
 });

@@ -11,8 +11,10 @@ import {
   loadApplications,
 } from '../../entities/application';
 import { loadMarketApplications, useMarketApplications } from '../../entities/market';
+import { ConfirmForceInstallDialog } from '../../features/install-applications/ui/ConfirmForceInstallDialog';
 import { ConfirmMajorUpdateDialog } from '../../features/install-applications/ui/ConfirmMajorUpdateDialog';
 import { InstallApplicationsDialog } from '../../features/install-applications/ui/InstallApplicationsDialog';
+import { ConfirmForceUninstallDialog } from '../../features/uninstall-applications/ui/ConfirmForceUninstallDialog';
 import { UninstallApplicationsDialog } from '../../features/uninstall-applications/ui/UninstallApplicationsDialog';
 import { useHostFrame, useItemId } from '../../shared/host';
 import { i18n, useI18n } from '../../shared/i18n';
@@ -221,6 +223,8 @@ export function ApplicationsPage() {
       <InstallApplicationsDialog />
       <UninstallApplicationsDialog />
       <ConfirmMajorUpdateDialog />
+      <ConfirmForceInstallDialog />
+      <ConfirmForceUninstallDialog />
     </div>
   );
 }

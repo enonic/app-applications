@@ -9,6 +9,12 @@ import { loadMarketApplications, useMarketApplications } from '../../../entities
 import { useHostFrame } from '../../../shared/host';
 import { useI18n } from '../../../shared/i18n';
 import { DropZone } from '../../../shared/ui/DropZone';
+import { runForceInstall } from '../model/force-install';
+import {
+  $forceInstallTarget,
+  closeForceInstallConfirm,
+  type ForceInstallTarget,
+} from '../model/force-install-dialog.store';
 import { marketInstallIntent, runMarketInstall } from '../model/install-market-application';
 import { $marketInstalls } from '../model/install.store';
 import { JAR_ACCEPT } from '../model/jar-files';
@@ -16,6 +22,7 @@ import { filterMarketRows, marketFields } from '../model/market-filter';
 import { localKeysOf, toMarketRow, type MarketRow } from '../model/market-rows';
 import { marketView } from '../model/market-view';
 import { runJarUpload } from '../model/upload-applications';
+import { ConfirmForceInstall } from './ConfirmForceInstall';
 import { ConfirmMajorUpdate } from './ConfirmMajorUpdate';
 import { MarketApplicationList } from './MarketApplicationList';
 
@@ -35,6 +42,10 @@ export function InstallApplicationsDialogContent({
   const { status, items } = useMarketApplications();
   const { items: applications } = useStore($applications, { keys: ['items'] });
   const installs = useStore($marketInstalls);
+  // ? Rendered as a view of this dialog while it is open, as the major-version question is, rather
+  // ? than as a dialog stacked over it: one overlay inside the shadow root less to verify by hand.
+  // ? `ConfirmForceInstallDialog` takes the question while this dialog is closed.
+  const forceTarget = useStore($forceInstallTarget);
   const { notify } = useHostFrame();
 
   const title = useI18n('applications.dialog.install.title');
@@ -103,21 +114,37 @@ export function InstallApplicationsDialogContent({
     void runMarketInstall(row, notify);
   };
 
+  const handleForceConfirm = (target: ForceInstallTarget): void => {
+    closeForceInstallConfirm();
+    void runForceInstall(target, notify);
+  };
+
+  const asking = confirming != null || forceTarget != null;
+
   return (
     <ActionDialog.Content
       data-component={componentName}
-      size={confirming ? 'medium' : 'default'}
+      size={asking ? 'medium' : 'default'}
       // A fixed height while browsing: the drop zone fills what it is given, and the dialog must
       // not resize as the tabs switch.
-      className={cn(!confirming && 'h-176 max-w-5xl')}
+      className={cn(!asking && 'h-176 max-w-5xl')}
       onEscapeKeyDown={(event) => {
-        if (confirming) {
+        if (forceTarget) {
+          event.preventDefault();
+          closeForceInstallConfirm();
+        } else if (confirming) {
           event.preventDefault();
           setConfirming(undefined);
         }
       }}
     >
-      {confirming ? (
+      {forceTarget ? (
+        <ConfirmForceInstall
+          target={forceTarget}
+          onConfirm={() => handleForceConfirm(forceTarget)}
+          onCancel={closeForceInstallConfirm}
+        />
+      ) : confirming ? (
         <ConfirmMajorUpdate
           row={confirming}
           onConfirm={() => handleConfirm(confirming)}

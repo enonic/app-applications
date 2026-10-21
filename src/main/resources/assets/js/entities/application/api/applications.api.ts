@@ -1,4 +1,4 @@
-import { AppError } from '@enonic/ui-utils';
+import { AppError, RequestError } from '@enonic/ui-utils';
 import { requestJson } from '@enonic/ui-utils/request';
 import { errAsync, okAsync, ResultAsync } from 'neverthrow';
 
@@ -10,6 +10,7 @@ import {
 } from '../../../shared/api';
 import { serverAppUrl } from '../../../shared/config';
 import type { Application, ApplicationState } from '../model/application.types';
+import { ForceRequiredError } from '../model/force-required';
 
 // The last four are the details panel's, not a row's: they are scalars off the application and
 // descriptor this query already loads, while `applicationInfo` costs a jar walk per field.
@@ -21,6 +22,7 @@ const APPLICATION_FIELDS = `
   state
   system
   local
+  codeless
   modifiedTime
   systemVersion
   vendorName
@@ -49,6 +51,7 @@ type ApplicationRowDto = {
   state: ApplicationState;
   system: boolean;
   local: boolean;
+  codeless: boolean;
   modifiedTime: string | null;
   systemVersion: string | null;
   vendorName: string | null;
@@ -86,6 +89,12 @@ export type InstallFromUrlParams = {
    * pre-XP-8 releases have none — so it is optional here, and core is what refuses.
    */
   sha512?: string;
+  /**
+   * Install over an application whose descriptor or schema exists as nodes only — a codeless one, or
+   * one whose schema was modified after it was installed. Without it core refuses with a 409, which
+   * arrives as a `ForceRequiredError`.
+   */
+  force?: boolean;
 };
 
 export type InstallFromFileParams = {
@@ -93,6 +102,8 @@ export type InstallFromFileParams = {
   file: File;
   /** How much of it has gone out, 0–100. */
   onProgress?: (percent: number) => void;
+  /** As for an install from a url. */
+  force?: boolean;
 };
 
 export type InstalledApplication = {
@@ -125,6 +136,7 @@ export function fetchApplication(
 export function postInstallApplicationFromUrl({
   url,
   sha512,
+  force = false,
 }: InstallFromUrlParams): ResultAsync<InstalledApplication, AppError> {
   const endpoint = serverAppUrl('installUrl');
 
@@ -136,14 +148,17 @@ export function postInstallApplicationFromUrl({
 
   return requestJson<InstalledApplicationDto>(endpoint, {
     method: 'POST',
-    body: { URL: url, ...(sha512 != null && { sha512 }) },
-  }).map(toInstalledApplication);
+    body: { URL: url, ...(sha512 != null && { sha512 }), ...(force && { force }) },
+  })
+    .map(toInstalledApplication)
+    .mapErr(toInstallError);
 }
 
 /** Installs an application from a jar the operator picked, through XP's `server:app` api. */
 export function postInstallApplicationFromFile({
   file,
   onProgress,
+  force = false,
 }: InstallFromFileParams): ResultAsync<InstalledApplication, AppError> {
   const endpoint = serverAppUrl('install');
 
@@ -153,15 +168,27 @@ export function postInstallApplicationFromFile({
 
   const formData = new FormData();
   formData.append('file', file);
+  if (force) {
+    formData.append('force', 'true');
+  }
 
-  return requestUploadJson<InstalledApplicationDto>(endpoint, { formData, onProgress }).map(
-    toInstalledApplication,
-  );
+  return requestUploadJson<InstalledApplicationDto>(endpoint, { formData, onProgress })
+    .map(toInstalledApplication)
+    .mapErr(toInstallError);
 }
 
 // *
 // * Internal
 // *
+
+// ! 409 is the one status core gives a meaning of its own on either install endpoint: the
+// ! application in place is codeless, or its schema was modified after it was installed, and the
+// ! same request with `force` installs. Every other status is the failure it says it is.
+function toInstallError(error: AppError): AppError {
+  return error instanceof RequestError && error.status === 409
+    ? new ForceRequiredError(error.message, error)
+    : error;
+}
 
 // An application with no descriptor title is named by its key, which is what the browse list shows
 // for it too.
@@ -208,6 +235,7 @@ function toApplication(dto: ApplicationRowDto, iconUrls: IconUrls): Application 
     state: dto.state,
     system: dto.system,
     local: dto.local,
+    codeless: dto.codeless,
     icon: iconUrls.get(dto.key),
     modifiedTime: dto.modifiedTime ?? undefined,
     systemVersion: dto.systemVersion ?? undefined,
