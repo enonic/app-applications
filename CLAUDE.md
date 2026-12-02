@@ -1,6 +1,6 @@
 # App Applications
 
-The Applications section of Enonic XP's admin, shipped as a `settings.section` admin extension. It is
+The Applications section of Enonic XP's admin, shipped as an `admin.settings` admin extension. It is
 a **guest**: the app-settings shell discovers it at runtime, creates an open shadow root and calls
 `mount({ container, host })` — this app has no page and no admin tool of its own. Single Gradle
 project, XP 8.1, TypeScript, Preact (React compat), Tailwind v4, nanostores, `@enonic/ui` ^1.2.0. No
