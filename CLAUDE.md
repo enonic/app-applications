@@ -28,6 +28,21 @@ Gradle when descriptors, `build.gradle` or `src/main/java` matter. The browser s
 subproject: `:ui-tests:testApplicationsApp` unpacks an XP distro, deploys the build and runs the
 WebdriverIO specs against it, as CI does after `build`; `ui-tests/README.md` has the details.
 
+## Bumping vite-plus
+
+Dependabot bumps `vite-plus` alone. `vite` and `vitest` in `package.json` are exact pins that move
+with it, to the versions the new release names in its own `dependencies`
+(`node_modules/vite-plus/package.json` after install). Since 1.7.0 the core is numbered after Vite
+(`@voidzero-dev/vite-plus-core@8.3.8000`), so the alias no longer repeats the `vite-plus` version.
+
+`vp check` passes on a stale alias and `vp build` refuses it, so CI shows the mismatch only once
+`check` is green. Edit the pins by hand: `vp migrate`, which that error recommends, rewrites every
+test import and moves the pins into a pnpm catalog.
+
+A type error from `vp check` that `pnpm exec tsc --noEmit -p tsconfig.json` does not reproduce comes
+from oxlint's own checker, which every release re-pins. Annotate at the reported site (1.7.0 and
+1.8.0: TS7031 on a destructured optional parameter defaulted to `{}`).
+
 ## Structure
 
 ```
