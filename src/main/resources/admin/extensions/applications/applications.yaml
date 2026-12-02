@@ -8,7 +8,7 @@ description:
 allow:
   - 'role:system.admin'
 interfaces:
-  - 'settings.section'
+  - 'admin.settings'
 config:
   order: 10
   path: 'applications'
