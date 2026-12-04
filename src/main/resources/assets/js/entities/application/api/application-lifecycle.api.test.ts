@@ -52,7 +52,7 @@ describe('postStartApplications', () => {
 
     const result = await postStartApplications(['a', 'b']);
 
-    expect(result._unsafeUnwrap()).toEqual({ failedKeys: ['b'] });
+    expect(result._unsafeUnwrap()).toEqual({ failedKeys: ['b'], forceRequiredKeys: [] });
   });
 
   it('fails with the server-supplied message on an error status', async () => {
@@ -103,6 +103,41 @@ describe('postUninstallApplications', () => {
 
     const result = await postUninstallApplications(['a']);
 
-    expect(result._unsafeUnwrap()).toEqual({ failedKeys: ['a'] });
+    expect(result._unsafeUnwrap()).toEqual({ failedKeys: ['a'], forceRequiredKeys: [] });
+  });
+
+  // Core marks the refusal it would carry out with `force` — a codeless application, or one whose
+  // schema was modified after it was installed — apart from one it would not.
+  it('keeps a key refused for want of force apart from one that failed', async () => {
+    respondWith({
+      results: [
+        {
+          id: 'a',
+          success: false,
+          message: 'Cannot uninstall codeless application',
+          forceRequired: true,
+        },
+        { id: 'b', success: false, message: 'local application' },
+        { id: 'c', success: true },
+      ],
+    });
+
+    const result = await postUninstallApplications(['a', 'b', 'c']);
+
+    expect(result._unsafeUnwrap()).toEqual({ failedKeys: ['b'], forceRequiredKeys: ['a'] });
+  });
+
+  // Core refuses a codeless application per key without it: its descriptor and schema go with it.
+  it('sends force along when told to, and leaves it out otherwise', async () => {
+    respondWith({ results: [] });
+
+    await postUninstallApplications(['a'], { force: true });
+    await postUninstallApplications(['a']);
+
+    const bodies = vi.mocked(globalThis.fetch).mock.calls.map(([, init]) => init?.body);
+    expect(bodies).toEqual([
+      JSON.stringify({ key: ['a'], force: true }),
+      JSON.stringify({ key: ['a'] }),
+    ]);
   });
 });

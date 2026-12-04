@@ -8,6 +8,11 @@ export type Application = {
   state: ApplicationState;
   system: boolean;
   local: boolean;
+  /**
+   * Owns its schema without shipping code: always started, and XP refuses to start or stop it. Its
+   * descriptor and schema exist as nodes only, so XP uninstalls it, or installs over it, with `force`.
+   */
+  codeless: boolean;
   icon?: string;
   modifiedTime?: string;
   systemVersion?: string;

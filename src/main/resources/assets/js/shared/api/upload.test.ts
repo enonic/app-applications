@@ -1,3 +1,4 @@
+import { RequestError } from '@enonic/ui-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { requestUploadJson } from './upload';
@@ -134,6 +135,17 @@ describe('requestUploadJson', () => {
     const result = await requestUploadJson('/api', { formData: jarForm() });
 
     expect(result._unsafeUnwrapErr().message).toBe('Missing file item');
+  });
+
+  // The same error `requestJson` answers with, so a caller tells a status apart on either transport.
+  it('carries the status of the error, as a RequestError', async () => {
+    stubXhr({ status: 409, statusText: 'Conflict', responseText: '{"message":"Needs force"}' });
+
+    const result = await requestUploadJson('/api', { formData: jarForm() });
+
+    const error = result._unsafeUnwrapErr();
+    expect(error).toBeInstanceOf(RequestError);
+    expect(error).toMatchObject({ status: 409, message: 'Needs force' });
   });
 
   it('falls back to the status text when the error body carries no message', async () => {

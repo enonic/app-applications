@@ -1,6 +1,7 @@
 import { Link } from '@enonic/ui';
 
 import type { Application } from '../../../entities/application';
+import { formatDateTime } from '../../../shared/format';
 import { useI18n } from '../../../shared/i18n';
 import { DetailsPanel } from '../../../widgets/details-panel/DetailsPanel';
 import { systemVersionRequirement } from '../model/application-details';
@@ -17,7 +18,8 @@ export function ApplicationSummarySection({
   application,
   'data-component': componentName = APPLICATION_SUMMARY_SECTION_NAME,
 }: ApplicationSummarySectionProps) {
-  const { key, description, version, systemVersion, vendorName, vendorUrl } = application;
+  const { key, description, version, modifiedTime, systemVersion, vendorName, vendorUrl } =
+    application;
 
   const vendorLinkLabel = useI18n('applications.details.vendorLink');
   const systemRequired = systemVersionRequirement(systemVersion);
@@ -33,6 +35,15 @@ export function ApplicationSummarySection({
 
       {version !== undefined && (
         <DetailsPanel.Field labelKey="applications.details.version">{version}</DetailsPanel.Field>
+      )}
+
+      {/* ? Install or creation time, moved by a schema, descriptor or icon edit through XP's
+          libraries — not the time the bundle was last started, which is all a local or a system
+          application has. */}
+      {modifiedTime !== undefined && (
+        <DetailsPanel.Field labelKey="applications.details.modified">
+          {formatDateTime(modifiedTime)}
+        </DetailsPanel.Field>
       )}
 
       <ApplicationUpdateField application={application} />
