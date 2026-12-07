@@ -68,7 +68,7 @@ repositories {
 // Download + pin Node + pnpm so the build is self-contained (clean checkout / CI).
 node {
     download = true
-    version = '24.22.3'
+    version = '24.23.0'
     pnpmVersion = '10.34.9' // match packageManager in package.json
 }
 
