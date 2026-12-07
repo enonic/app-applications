@@ -56,8 +56,8 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "10.33.4"
+      "version": "10.34.9"
     }
   },
-  "packageManager": "pnpm@10.33.4"
+  "packageManager": "pnpm@10.34.9"
 }
