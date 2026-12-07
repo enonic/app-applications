@@ -8,10 +8,11 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  type ApplicationSource,
   displayNameOf,
   getApplication,
   listApplications,
-  type ApplicationSource,
+  versionOf,
 } from './application.source';
 
 function application(key: string, overrides: Partial<Application> = {}): Application {
@@ -62,6 +63,25 @@ describe('displayNameOf', () => {
     const withEmptyTitle = { ...source('com.example.blank', ''), descriptor: descriptor('x', '') };
 
     expect(displayNameOf(withEmptyTitle)).toBe('com.example.blank');
+  });
+});
+
+describe('versionOf', () => {
+  it('reports the version the application declares', () => {
+    expect(versionOf(source('com.example.a', 'Alpha'))).toBe('1.0.0');
+  });
+
+  // XP answers `Version.emptyVersion` rather than null for an application that declares no version,
+  // and lib-app hands it over as a host object, not a string.
+  it('serves the empty version XP reports as none', () => {
+    expect(versionOf({ ...source('com.example.a', 'Alpha'), version: '0.0.0' })).toBeNull();
+
+    const hostObject = { toString: () => '0.0.0' } as unknown as string;
+    expect(versionOf({ ...source('com.example.a', 'Alpha'), version: hostObject })).toBeNull();
+  });
+
+  it('serves a null version as none', () => {
+    expect(versionOf({ ...source('com.example.a', 'Alpha'), version: null })).toBeNull();
   });
 });
 

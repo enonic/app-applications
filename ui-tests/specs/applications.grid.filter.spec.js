@@ -134,6 +134,11 @@ describe("applications.grid.filter.spec - narrowing the grid: by the free text o
     await applicationsPage.clickOnRowByKey(SYSTEM_APP.key);
     await applicationDetails.waitForTitle(SYSTEM_APP.displayName);
     assert.equal(await applicationDetails.getHeaderBadge(), appConst.APP_BADGE.SYSTEM);
+    assert.equal(await applicationDetails.getType(), appConst.APP_KIND.SYSTEM);
+    assert.equal(
+      await applicationsPage.getApplicationKind(SYSTEM_APP.key),
+      appConst.APP_KIND.SYSTEM,
+    );
     // 4. The toolbar offers Install only: the row is not one to uninstall, stop or start.
     await applicationsPage.waitForInstallButtonEnabled();
     await applicationsPage.waitForUninstallButtonDisabled();
@@ -145,8 +150,8 @@ describe("applications.grid.filter.spec - narrowing the grid: by the free text o
       'The state should not be a dropdown for a system application',
     );
     assert.equal(await applicationDetails.getState(), appConst.APP_STATE.STARTED);
-    // 6. The row shows the same version the details call installed, and no state: an application XP
-    //    ships cannot be stopped, so its state cell is left empty by design.
+    // 6. The row shows the same version the details call installed, and 'Started': an application XP
+    //    ships cannot be stopped, so that is the only state it has.
     const version = await applicationDetails.getVersionInstalled();
     assert.ok(version, 'The details should show the installed version');
     assert.equal(
@@ -156,8 +161,8 @@ describe("applications.grid.filter.spec - narrowing the grid: by the free text o
     );
     assert.equal(
       await applicationsPage.getApplicationState(SYSTEM_APP.key),
-      undefined,
-      'The row of a system application should show no state',
+      appConst.APP_STATE.STARTED,
+      'The row of a system application should read Started',
     );
     // 7. The context menu says the same as the toolbar: Install enabled, the rest withheld.
     await applicationsPage.openContextMenuOnRow(SYSTEM_APP.key);

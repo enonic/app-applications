@@ -7,6 +7,8 @@ import {
   $applications,
   $applicationUploads,
   ApplicationIcon,
+  applicationKindLabelKey,
+  applicationKindOf,
   ApplicationVersions,
   loadApplications,
 } from '../../entities/application';
@@ -164,21 +166,24 @@ export function ApplicationsPage() {
     visible,
     // A fresh icon element per row: Preact writes into a vnode as it renders it.
     toRow: (application) =>
-      toApplicationRow(
-        application,
-        <ApplicationIcon
-          icon={application.icon}
-          system={application.system}
-          local={application.local}
-        />,
-        i18n(applicationStateLabelKey(application.state)),
-        application.version == null ? undefined : (
+      toApplicationRow(application, {
+        icon: (
+          <ApplicationIcon
+            icon={application.icon}
+            system={application.system}
+            local={application.local}
+          />
+        ),
+        kindLabel: i18n(applicationKindLabelKey(applicationKindOf(application))),
+        // Always a cell, so the kind to its left stays in column where an application has no version.
+        version: (
           <ApplicationVersions
             installed={application.version}
             updateAvailable={available.has(application.key)}
           />
         ),
-      ),
+        stateLabel: i18n(applicationStateLabelKey(application)),
+      }),
     leadingRows: uploadRows,
     reload: () => {
       void loadApplications();

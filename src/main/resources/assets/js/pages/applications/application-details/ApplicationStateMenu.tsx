@@ -28,7 +28,7 @@ export function ApplicationStateMenu({
   'data-component': componentName = APPLICATION_STATE_MENU_NAME,
 }: ApplicationStateMenuProps) {
   const { notify } = useHostFrame();
-  const stateLabel = useI18n(applicationStateLabelKey(application.state));
+  const stateLabel = useI18n(applicationStateLabelKey(application));
 
   const stoppable = isStoppable(application);
   const actionLabel = useI18n(stoppable ? 'applications.action.stop' : 'applications.action.start');

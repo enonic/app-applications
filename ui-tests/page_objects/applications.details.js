@@ -5,9 +5,9 @@
  * the header with the icon (a corner badge for a system or a local application), the display name,
  * a link out to the Enonic Market beside it when the market carries the application, and the state
  * ('Started' / 'Stopped') as a dropdown offering the opposite state - a plain label for an
- * application the section must not stop. Then the sections
+ * application the section must not stop, reading 'Installed' for a codeless one. Then the sections
  *
- *   Details                   - Info, Version installed, Last modified, Update available (with
+ *   Details                   - Info, Type, Version installed, Last modified, Update available (with
  *                               Update), Key, Vendor (with a link to the vendor site), System required
  *   Schemas                   - Content types, Pages, Parts, Layouts, Mixins, Form fragments, Macros
  *   Tasks                     - Key / Description per task
@@ -34,6 +34,7 @@ const SECTION = Object.freeze({
 
 const FIELD = Object.freeze({
   INFO: 'Info',
+  TYPE: 'Type',
   VERSION_INSTALLED: 'Version installed',
   LAST_MODIFIED: 'Last modified',
   UPDATE_AVAILABLE: 'Update available',
@@ -273,6 +274,11 @@ class ApplicationDetails extends DetailsPanel {
   // The description - or undefined when the application has none.
   getInfo() {
     return this.getFieldValue(SECTION.DETAILS, FIELD.INFO);
+  }
+
+  // The kind of the application (appConst.APP_KIND.*): every application has one.
+  getType() {
+    return this.getFieldValue(SECTION.DETAILS, FIELD.TYPE);
   }
 
   // The installed version, e.g. '2.0.0.SNAPSHOT'

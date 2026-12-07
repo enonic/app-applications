@@ -66,8 +66,15 @@ describe('applications.details.panel.spec - the details panel of an application:
       !(await applicationDetails.isMarketLinkDisplayed()),
       'A test application has no page on the Enonic Market',
     );
-    // 4. The Details section reads what the row shows: the description, the version, the key.
+    // 4. The Details section reads what the row shows: the description, the type, the version, the
+    //    key.
     assert.equal(await applicationDetails.getInfo(), SIMPLE_SITE.description);
+    assert.equal(await applicationDetails.getType(), appConst.APP_KIND.LOCAL);
+    assert.equal(
+      await applicationsPage.getApplicationKind(SIMPLE_SITE.key),
+      appConst.APP_KIND.LOCAL,
+      'The row should read the type the details show',
+    );
     assert.equal(
       await applicationDetails.getVersionInstalled(),
       await applicationsPage.getApplicationVersion(SIMPLE_SITE.key),

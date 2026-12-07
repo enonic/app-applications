@@ -1,5 +1,12 @@
 export type ApplicationState = 'STARTED' | 'STOPPED';
 
+/**
+ * Where an application comes from: bundled with XP, deployed to this instance's directory, created
+ * on the instance as a schema with no version, or installed into the repository — a jar with code,
+ * or a codeless one declaring a version.
+ */
+export type ApplicationKind = 'SYSTEM' | 'LOCAL' | 'VIRTUAL' | 'GLOBAL';
+
 export type Application = {
   key: string;
   displayName: string;

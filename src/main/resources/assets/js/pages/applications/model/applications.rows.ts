@@ -9,8 +9,15 @@ const STATE_LABEL_KEYS: Record<ApplicationState, string> = {
   STOPPED: 'applications.state.stopped',
 };
 
-export function applicationStateLabelKey(state: ApplicationState): string {
-  return STATE_LABEL_KEYS[state];
+/**
+ * What to call the application's state. A codeless application has none to speak of — nothing runs,
+ * and XP neither starts nor stops it — so it reads as installed rather than started.
+ */
+export function applicationStateLabelKey({
+  state,
+  codeless,
+}: Pick<Application, 'state' | 'codeless'>): string {
+  return codeless ? 'applications.state.installed' : STATE_LABEL_KEYS[state];
 }
 
 /** The newer version the market offers, per application key. */
@@ -40,17 +47,19 @@ export function toUploadRow(
   return { key: id, title: fileName, icon, meta: [progress], disabled: true };
 }
 
+export type ApplicationRowCells = {
+  icon?: ReactNode;
+  /** The application's kind, localized: `Global`, `Local`, … */
+  kindLabel?: string;
+  version?: ReactNode;
+  stateLabel?: string;
+};
+
 export function toApplicationRow(
   application: Application,
-  icon?: ReactNode,
-  stateLabel?: string,
-  version?: ReactNode,
+  { icon, kindLabel, version, stateLabel }: ApplicationRowCells = {},
 ): BrowseRow {
-  // An application XP ships cannot be stopped, and a codeless application is always started, so the
-  // state of either is a constant.
-  const meta = [version, application.system || application.codeless ? '' : stateLabel].filter(
-    (cell) => cell !== undefined,
-  );
+  const meta = [kindLabel, version, stateLabel].filter((cell) => cell !== undefined);
 
   return {
     key: application.key,
