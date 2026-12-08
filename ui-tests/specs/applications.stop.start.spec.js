@@ -45,7 +45,9 @@ describe('applications.stop.start.spec - stopping an application from the toolba
       await applicationDetails.isStateMenuButtonDisplayed(),
       'The state should stay a dropdown while the application is stopped',
     );
-    // 5. A stopped application declares no schemas: the Schemas section is gone.
+    // 5. The info is asked for whatever the state, and XP serves a stopped local application nothing
+    //    beyond its descriptor (only a global one keeps the schema persisted on install): the Schemas
+    //    section is gone.
     await applicationDetails.waitForSectionNotDisplayed(ApplicationDetails.SECTION.SCHEMAS);
     // 6. The row reads 'Stopped' as well, and the toolbar offers Start in place of Stop.
     await applicationsPage.waitForApplicationState(APP.key, appConst.APP_STATE.STOPPED);

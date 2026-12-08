@@ -18,7 +18,7 @@ export function ApplicationsItemPage({
 }: ApplicationsItemPageProps) {
   const id = useItemId();
   const { status, application } = useApplication(id);
-  const info = useApplicationInfo(id, application?.state);
+  const info = useApplicationInfo(id);
 
   // A selection waiting on the list: what is coming is a panel, not a message.
   if (status === 'loading' && application == null && id != null) {
