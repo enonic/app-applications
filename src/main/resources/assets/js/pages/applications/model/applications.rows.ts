@@ -1,23 +1,17 @@
 import type { ReactNode } from 'react';
 
-import type { Application, ApplicationState } from '../../../entities/application';
+import type { Application, ApplicationDisplayState } from '../../../entities/application';
 import type { MarketApplication } from '../../../entities/market';
 import type { BrowseRow } from '../../../widgets/browse-list/browse-list';
 
-const STATE_LABEL_KEYS: Record<ApplicationState, string> = {
+const STATE_LABEL_KEYS: Record<ApplicationDisplayState, string> = {
   STARTED: 'applications.state.started',
   STOPPED: 'applications.state.stopped',
+  INSTALLED: 'applications.state.installed',
 };
 
-/**
- * What to call the application's state. A codeless application has none to speak of — nothing runs,
- * and XP neither starts nor stops it — so it reads as installed rather than started.
- */
-export function applicationStateLabelKey({
-  state,
-  codeless,
-}: Pick<Application, 'state' | 'codeless'>): string {
-  return codeless ? 'applications.state.installed' : STATE_LABEL_KEYS[state];
+export function applicationStateLabelKey(state: ApplicationDisplayState): string {
+  return STATE_LABEL_KEYS[state];
 }
 
 /** The newer version the market offers, per application key. */

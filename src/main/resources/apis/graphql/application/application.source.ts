@@ -21,7 +21,8 @@ export function displayNameOf(source: ApplicationSource): string {
 // ! XP never reports a missing version as null: a codeless application created without one, or a
 // ! bundle without `Bundle-Version`, answers `Version.emptyVersion`, which lib-app writes as a Java
 // ! `Version` host object that stringifies to `0.0.0`. Hence `String(...)` rather than `===`, and
-// ! the empty version served as none.
+// ! the empty version served as none. A declared `0.0.0` is the same thing to XP itself — core reads
+// ! it as declaring none (`ApplicationHelper.versionMismatch`) — so there is nothing to tell apart.
 const EMPTY_VERSION = '0.0.0';
 
 /** The version the application declares, `null` where it declares none. */

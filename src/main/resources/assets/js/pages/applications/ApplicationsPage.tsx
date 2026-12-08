@@ -10,6 +10,7 @@ import {
   applicationKindLabelKey,
   applicationKindOf,
   ApplicationVersions,
+  displayStateOf,
   loadApplications,
 } from '../../entities/application';
 import { loadMarketApplications, useMarketApplications } from '../../entities/market';
@@ -69,6 +70,7 @@ export function ApplicationsPage() {
   const stateFieldLabel = useI18n('applications.filter.state');
   const startedLabel = useI18n('applications.state.started');
   const stoppedLabel = useI18n('applications.state.stopped');
+  const installedLabel = useI18n('applications.state.installed');
   const upgradeFieldLabel = useI18n('applications.filter.upgrade');
   const yesLabel = useI18n('applications.filter.yes');
   const noLabel = useI18n('applications.filter.no');
@@ -118,6 +120,7 @@ export function ApplicationsPage() {
           state: stateFieldLabel,
           started: startedLabel,
           stopped: stoppedLabel,
+          installed: installedLabel,
           upgrade: upgradeFieldLabel,
           yes: yesLabel,
           no: noLabel,
@@ -132,6 +135,7 @@ export function ApplicationsPage() {
       stateFieldLabel,
       startedLabel,
       stoppedLabel,
+      installedLabel,
       upgradeFieldLabel,
       yesLabel,
       noLabel,
@@ -182,7 +186,7 @@ export function ApplicationsPage() {
             updateAvailable={available.has(application.key)}
           />
         ),
-        stateLabel: i18n(applicationStateLabelKey(application)),
+        stateLabel: i18n(applicationStateLabelKey(displayStateOf(application))),
       }),
     leadingRows: uploadRows,
     reload: () => {

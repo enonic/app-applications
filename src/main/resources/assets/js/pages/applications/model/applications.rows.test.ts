@@ -120,23 +120,10 @@ describe('availableVersions', () => {
 });
 
 describe('applicationStateLabelKey', () => {
-  it('resolves a phrase key per state', () => {
-    expect(applicationStateLabelKey(application({ state: 'STARTED' }))).toBe(
-      'applications.state.started',
-    );
-    expect(applicationStateLabelKey(application({ state: 'STOPPED' }))).toBe(
-      'applications.state.stopped',
-    );
-  });
-
-  // Nothing runs for a codeless application, and XP neither starts nor stops it.
-  it('calls a codeless application installed, whatever state XP reports', () => {
-    expect(applicationStateLabelKey(application({ codeless: true }))).toBe(
-      'applications.state.installed',
-    );
-    expect(applicationStateLabelKey(application({ codeless: true, state: 'STOPPED' }))).toBe(
-      'applications.state.installed',
-    );
+  it('resolves a phrase key per display state', () => {
+    expect(applicationStateLabelKey('STARTED')).toBe('applications.state.started');
+    expect(applicationStateLabelKey('STOPPED')).toBe('applications.state.stopped');
+    expect(applicationStateLabelKey('INSTALLED')).toBe('applications.state.installed');
   });
 });
 
