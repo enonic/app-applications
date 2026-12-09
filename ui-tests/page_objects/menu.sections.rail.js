@@ -8,11 +8,15 @@ const appConst = require('../libs/app_const');
 // section's title (appConst.EXTENSIONS.*).
 // Links are `<a href="#/<section>" aria-label="<Section>" data-section="<app>:<section>">`,
 // the current one carries `data-status="active"` and `aria-current="page"`.
+//
+// The same list holds the shell's own `SectionRailHome` link, which is active while no section is
+// shown. It is app-settings' to test: here a section link is always located by `data-section`, so
+// that link is never taken for one.
 const XPATH = {
   container: "//nav[@data-component='SectionRail']",
   sectionButtons: "//nav[@data-component='SectionRail']//ul//a[@data-section]",
   sectionButtonByLabel: (label) =>
-    `//nav[@data-component='SectionRail']//ul//a[@aria-label='${label}']`,
+    `//nav[@data-component='SectionRail']//ul//a[@data-section and @aria-label='${label}']`,
 };
 
 class MenuSectionsRail extends Page {
