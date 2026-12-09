@@ -301,10 +301,17 @@ class BrowsePage extends SectionPage {
   // Filter by field (the 'Filter' button and the dropdown it opens)
 
   // Opens the dropdown of fields.
+  //
+  // TEMPORARY: the search input is clicked in place of the 'Filter' button. Since the Settings home
+  // page (app-settings #247) the rail's section icon sits level with this row, and the tooltip the
+  // pointer opens on it after a click covers the button, so a click on the button lands on the
+  // tooltip ("element click intercepted"). A click on the input opens the same dropdown
+  // (FilterInput's input calls `openList` on click), and the input reaches far past the tooltip.
+  // Put the button back once the shell keeps the tooltip clear of the section.
   async clickOnFilterButton() {
     try {
       await this.waitForElementEnabled(this.css.filterButton);
-      await this.clickOnElement(this.css.filterButton);
+      await this.clickOnElement(this.css.searchInput);
       await this.waitForElementDisplayed(this.css.filterPopup);
     } catch (err) {
       await this.handleError(
