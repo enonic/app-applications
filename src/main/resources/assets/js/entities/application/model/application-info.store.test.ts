@@ -113,21 +113,72 @@ describe('ensureApplicationInfo', () => {
 describe('invalidateApplicationInfo', () => {
   // An open panel asks again because its entry went missing — that part is `useApplicationInfo`,
   // and a hook needs a renderer this suite does not have.
-  it('forgets the entry, so the next ask reaches the server', async () => {
+  it('keeps a ready entry until the next ask has been answered', async () => {
     answersWith(() => info('/webapp/before'));
     ensureApplicationInfo(BOOSTER);
     await settled(BOOSTER, 'ready');
 
     invalidateApplicationInfo(BOOSTER);
 
-    expect($applicationsInfo.get()[BOOSTER]).toBeUndefined();
+    expect($applicationsInfo.get()[BOOSTER]).toMatchObject({ status: 'ready', stale: true });
+    expect($applicationsInfo.get()[BOOSTER]?.info?.deploymentPath).toBe('/webapp/before');
 
     answersWith(() => info('/webapp/after'));
     ensureApplicationInfo(BOOSTER);
-    await settled(BOOSTER, 'ready');
+    expect($applicationsInfo.get()[BOOSTER]?.info?.deploymentPath).toBe('/webapp/before');
+    await vi.waitFor(() => expect($applicationsInfo.get()[BOOSTER]?.stale).toBeUndefined());
 
     expect(fetchApplicationInfo).toHaveBeenCalledTimes(2);
     expect($applicationsInfo.get()[BOOSTER]?.info?.deploymentPath).toBe('/webapp/after');
+  });
+
+  it('keeps a stale entry through a re-read that fails', async () => {
+    answersWith(() => info('/webapp/before'));
+    ensureApplicationInfo(BOOSTER);
+    await settled(BOOSTER, 'ready');
+    invalidateApplicationInfo(BOOSTER);
+
+    vi.mocked(fetchApplicationInfo).mockReturnValueOnce(errAsync(new AppError('Endpoint is down')));
+    ensureApplicationInfo(BOOSTER);
+    await vi.waitFor(() => expect(fetchApplicationInfo).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect($applicationsInfo.get()[BOOSTER]).toMatchObject({ status: 'ready', stale: true });
+    expect($applicationsInfo.get()[BOOSTER]?.info?.deploymentPath).toBe('/webapp/before');
+  });
+
+  it('restarts a re-read it cut short, so the stale entry is not left waiting', async () => {
+    answersWith(() => info('/webapp/before'));
+    ensureApplicationInfo(BOOSTER);
+    await settled(BOOSTER, 'ready');
+    invalidateApplicationInfo(BOOSTER);
+
+    let answerSlowly: ((info: ApplicationInfo) => void) | undefined;
+    vi.mocked(fetchApplicationInfo).mockReturnValueOnce(
+      ResultAsync.fromSafePromise(
+        new Promise<ApplicationInfo>((resolve) => {
+          answerSlowly = resolve;
+        }),
+      ),
+    );
+    ensureApplicationInfo(BOOSTER);
+
+    answersWith(() => info('/webapp/after'));
+    invalidateApplicationInfo(BOOSTER);
+    answerSlowly?.(info('/webapp/outdated'));
+    await vi.waitFor(() => expect($applicationsInfo.get()[BOOSTER]?.stale).toBeUndefined());
+
+    expect($applicationsInfo.get()[BOOSTER]?.info?.deploymentPath).toBe('/webapp/after');
+  });
+
+  it('drops an entry that has nothing to keep', async () => {
+    vi.mocked(fetchApplicationInfo).mockReturnValueOnce(errAsync(new AppError('Endpoint is down')));
+    ensureApplicationInfo(BOOSTER);
+    await settled(BOOSTER, 'error');
+
+    invalidateApplicationInfo(BOOSTER);
+
+    expect($applicationsInfo.get()[BOOSTER]).toBeUndefined();
   });
 
   it('drops an answer that is already in flight', async () => {

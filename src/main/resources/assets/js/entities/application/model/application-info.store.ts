@@ -7,6 +7,7 @@ export type ApplicationInfoEntry = {
   status: 'loading' | 'ready' | 'error';
   info?: ApplicationInfo;
   error?: string;
+  stale?: boolean;
 };
 
 /** One entry per application ever opened, kept for the session. */
@@ -19,8 +20,9 @@ const pending = new Map<string, AbortController>();
 export function ensureApplicationInfo(key: string): void {
   const entry = $applicationsInfo.get()[key];
 
-  // An entry that failed is treated as a miss, so coming back to the application retries.
-  if ((entry != null && entry.status !== 'error') || pending.has(key)) {
+  // An entry that failed or went stale is treated as a miss, so coming back to the application retries.
+  const held = entry != null && entry.status !== 'error' && entry.stale !== true;
+  if (held || pending.has(key)) {
     return;
   }
 
@@ -28,18 +30,34 @@ export function ensureApplicationInfo(key: string): void {
 }
 
 /**
- * Forgets what an application provides — its descriptors change when it is started, stopped, updated or
- * uninstalled. An open panel reloads at once, because `useApplicationInfo` asks again for the missing
- * entry; anything else loads on its next visit.
+ * Marks what an application provides as out of date. An open panel re-reads at once, anything else on
+ * its next visit.
+ *
+ * ! A ready entry is kept, not dropped: a command's own refetch and the hub's event land 300 ms apart,
+ * ! and dropping it blanks an open panel between two identical answers.
  */
 export function invalidateApplicationInfo(key: string): void {
+  const interrupted = pending.has(key);
   pending.get(key)?.abort();
   pending.delete(key);
 
-  if ($applicationsInfo.get()[key] == null) {
+  const entry = $applicationsInfo.get()[key];
+  if (entry == null) {
     return;
   }
-  $applicationsInfo.setKey(key, undefined);
+
+  if (entry.status !== 'ready') {
+    $applicationsInfo.setKey(key, undefined);
+    return;
+  }
+
+  // ! A re-read cut short is restarted here: its entry was stale already, so nothing changes for
+  // ! `useApplicationInfo` to ask again over.
+  if (entry.stale === true && interrupted) {
+    load(key);
+    return;
+  }
+  $applicationsInfo.setKey(key, { ...entry, stale: true });
 }
 
 // *
@@ -51,7 +69,11 @@ function load(key: string): void {
   pending.set(key, controller);
   const { signal } = controller;
 
-  $applicationsInfo.setKey(key, { status: 'loading' });
+  // A stale entry stays as it is while re-read, and through a re-read that fails.
+  const rereading = $applicationsInfo.get()[key]?.stale === true;
+  if (!rereading) {
+    $applicationsInfo.setKey(key, { status: 'loading' });
+  }
 
   void fetchApplicationInfo(key, signal)
     .match(
@@ -61,7 +83,7 @@ function load(key: string): void {
         }
       },
       (error) => {
-        if (!signal.aborted) {
+        if (!signal.aborted && !rereading) {
           $applicationsInfo.setKey(key, { status: 'error', error: error.message });
         }
       },
