@@ -29,7 +29,6 @@ function buildCss(pageComponent) {
     toolbarButton: (label) =>
       `${TOOLBAR} button[data-component='Toolbar.Item'][aria-label='${label}']`,
     filterInput: `${PAGE} [data-component='FilterInput']`,
-    filterButton: `${PAGE} [data-component='FilterInput'] button[aria-label='Filter']`,
     searchInput: `${PAGE} [data-component='FilterInput'] input[data-component='Combobox.Input']`,
     filterClearButton: `${PAGE} [data-component='FilterInput'] button[aria-label='Clear the filter']`,
     filterTags: `${PAGE} [data-component='FilterInput'] [data-component='Tag']`,
@@ -298,13 +297,13 @@ class BrowsePage extends SectionPage {
     return tone === 'inverse';
   }
 
-  // Filter by field (the 'Filter' button and the dropdown it opens)
+  // Filter by field (the search input and the dropdown of fields it opens)
 
-  // Opens the dropdown of fields.
+  // Opens the dropdown of fields: a click on the input opens it.
   async clickOnFilterButton() {
     try {
-      await this.waitForElementEnabled(this.css.filterButton);
-      await this.clickOnElement(this.css.filterButton);
+      await this.waitForElementEnabled(this.css.searchInput);
+      await this.clickOnElement(this.css.searchInput);
       await this.waitForElementDisplayed(this.css.filterPopup);
     } catch (err) {
       await this.handleError(

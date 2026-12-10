@@ -28,7 +28,6 @@ const CSS = {
   fileInput: `${DIALOG} [data-component='DropZone'] input[type='file']`,
   // Filter (the same markup as the browse screen's, see browse.page.js)
   filterInput: FILTER,
-  filterButton: `${FILTER} button[aria-label='Filter']`,
   searchInput: `${FILTER} input[data-component='Combobox.Input']`,
   filterClearButton: `${FILTER} button[aria-label='Clear the filter']`,
   filterTags: `${FILTER} [data-component='Tag']`,
@@ -217,14 +216,14 @@ class InstallAppDialog extends SectionPage {
     return this.getTextInInput(this.css.searchInput);
   }
 
-  // Filter by field (the 'Filter' button and the dropdown it opens)
+  // Filter by field (the search input and the dropdown of fields it opens)
 
-  // Opens the dropdown of fields. The button toggles the dropdown, so an open one is left as it is.
+  // Opens the dropdown of fields: a click on the input opens it. An open one is left as it is.
   async clickOnFilterButton() {
     try {
-      await this.waitForElementEnabled(this.css.filterButton);
+      await this.waitForElementEnabled(this.css.searchInput);
       if (!(await this.isFilterPopupDisplayed())) {
-        await this.clickOnElement(this.css.filterButton);
+        await this.clickOnElement(this.css.searchInput);
       }
       await this.waitForElementDisplayed(this.css.filterPopup);
     } catch (err) {
