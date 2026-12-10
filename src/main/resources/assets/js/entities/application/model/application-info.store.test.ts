@@ -6,6 +6,7 @@ import { fetchApplicationInfo } from '../api/application-info.api';
 import {
   $applicationsInfo,
   ensureApplicationInfo,
+  forgetApplicationInfo,
   invalidateApplicationInfo,
 } from './application-info.store';
 import type { ApplicationInfo } from './application.types';
@@ -111,7 +112,7 @@ describe('ensureApplicationInfo', () => {
 });
 
 describe('invalidateApplicationInfo', () => {
-  // An open panel asks again because its entry went missing — that part is `useApplicationInfo`,
+  // An open panel asks again because its entry went missing or stale — that part is `useApplicationInfo`,
   // and a hook needs a renderer this suite does not have.
   it('keeps a ready entry until the next ask has been answered', async () => {
     answersWith(() => info('/webapp/before'));
@@ -120,7 +121,7 @@ describe('invalidateApplicationInfo', () => {
 
     invalidateApplicationInfo(BOOSTER);
 
-    expect($applicationsInfo.get()[BOOSTER]).toMatchObject({ status: 'ready', stale: true });
+    expect($applicationsInfo.get()[BOOSTER]).toMatchObject({ status: 'ready', stale: 1 });
     expect($applicationsInfo.get()[BOOSTER]?.info?.deploymentPath).toBe('/webapp/before');
 
     answersWith(() => info('/webapp/after'));
@@ -143,11 +144,33 @@ describe('invalidateApplicationInfo', () => {
     await vi.waitFor(() => expect(fetchApplicationInfo).toHaveBeenCalledTimes(2));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect($applicationsInfo.get()[BOOSTER]).toMatchObject({ status: 'ready', stale: true });
+    expect($applicationsInfo.get()[BOOSTER]).toMatchObject({ status: 'ready', stale: 1 });
     expect($applicationsInfo.get()[BOOSTER]?.info?.deploymentPath).toBe('/webapp/before');
   });
 
-  it('restarts a re-read it cut short, so the stale entry is not left waiting', async () => {
+  it('marks a stale entry again, so a re-read that failed is asked for once more', async () => {
+    answersWith(() => info('/webapp/before'));
+    ensureApplicationInfo(BOOSTER);
+    await settled(BOOSTER, 'ready');
+    invalidateApplicationInfo(BOOSTER);
+
+    vi.mocked(fetchApplicationInfo).mockReturnValueOnce(errAsync(new AppError('Endpoint is down')));
+    ensureApplicationInfo(BOOSTER);
+    await vi.waitFor(() => expect(fetchApplicationInfo).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    answersWith(() => info('/webapp/after'));
+    invalidateApplicationInfo(BOOSTER);
+    expect($applicationsInfo.get()[BOOSTER]?.stale).toBe(2);
+
+    ensureApplicationInfo(BOOSTER);
+    await vi.waitFor(() => expect($applicationsInfo.get()[BOOSTER]?.stale).toBeUndefined());
+
+    expect(fetchApplicationInfo).toHaveBeenCalledTimes(3);
+    expect($applicationsInfo.get()[BOOSTER]?.info?.deploymentPath).toBe('/webapp/after');
+  });
+
+  it('marks again a re-read it cut short, the answer in flight dropped', async () => {
     answersWith(() => info('/webapp/before'));
     ensureApplicationInfo(BOOSTER);
     await settled(BOOSTER, 'ready');
@@ -163,12 +186,12 @@ describe('invalidateApplicationInfo', () => {
     );
     ensureApplicationInfo(BOOSTER);
 
-    answersWith(() => info('/webapp/after'));
     invalidateApplicationInfo(BOOSTER);
     answerSlowly?.(info('/webapp/outdated'));
-    await vi.waitFor(() => expect($applicationsInfo.get()[BOOSTER]?.stale).toBeUndefined());
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect($applicationsInfo.get()[BOOSTER]?.info?.deploymentPath).toBe('/webapp/after');
+    expect($applicationsInfo.get()[BOOSTER]).toMatchObject({ status: 'ready', stale: 2 });
+    expect($applicationsInfo.get()[BOOSTER]?.info?.deploymentPath).toBe('/webapp/before');
   });
 
   it('drops an entry that has nothing to keep', async () => {
@@ -204,6 +227,42 @@ describe('invalidateApplicationInfo', () => {
 
     expect($applicationsInfo.get()).toEqual({});
     expect(fetchApplicationInfo).not.toHaveBeenCalled();
+  });
+});
+
+describe('forgetApplicationInfo', () => {
+  it('drops a ready entry, so the next ask starts from nothing', async () => {
+    answersWith(() => info('/webapp/removed'));
+    ensureApplicationInfo(BOOSTER);
+    await settled(BOOSTER, 'ready');
+
+    forgetApplicationInfo(BOOSTER);
+    expect($applicationsInfo.get()[BOOSTER]).toBeUndefined();
+
+    answersWith(() => info('/webapp/installed'));
+    ensureApplicationInfo(BOOSTER);
+    expect($applicationsInfo.get()[BOOSTER]).toEqual({ status: 'loading' });
+    await settled(BOOSTER, 'ready');
+
+    expect($applicationsInfo.get()[BOOSTER]?.info?.deploymentPath).toBe('/webapp/installed');
+  });
+
+  it('drops an answer that is already in flight', async () => {
+    let answerSlowly: ((info: ApplicationInfo) => void) | undefined;
+    vi.mocked(fetchApplicationInfo).mockReturnValueOnce(
+      ResultAsync.fromSafePromise(
+        new Promise<ApplicationInfo>((resolve) => {
+          answerSlowly = resolve;
+        }),
+      ),
+    );
+
+    ensureApplicationInfo(BOOSTER);
+    forgetApplicationInfo(BOOSTER);
+    answerSlowly?.(info('/webapp/removed'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect($applicationsInfo.get()[BOOSTER]).toBeUndefined();
   });
 });
 

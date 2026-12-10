@@ -18,7 +18,7 @@ export function useApplicationInfo(key?: string, state?: ApplicationState): Appl
   const stopped = state === 'STOPPED';
   const entry = key == null || stopped ? undefined : entries[key];
   const missing = key != null && entry === undefined;
-  const stale = entry?.stale === true;
+  const stale = entry?.stale;
 
   useEffect(() => {
     if (key != null && !stopped) {

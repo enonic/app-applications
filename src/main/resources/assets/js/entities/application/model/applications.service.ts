@@ -7,7 +7,11 @@ import {
   toApplicationsMessage,
   type TopicReaction,
 } from '../../../shared/admin-events';
-import { $applicationsInfo, invalidateApplicationInfo } from './application-info.store';
+import {
+  $applicationsInfo,
+  forgetApplicationInfo,
+  invalidateApplicationInfo,
+} from './application-info.store';
 import { loadApplication, loadApplications } from './applications.load';
 import { isApplicationsCached, removeApplication } from './applications.store';
 
@@ -85,16 +89,17 @@ function apply(changes: readonly ApplicationChange[]): void {
   let reload = false;
 
   settled.forEach((kind, key) => {
-    invalidateApplicationInfo(key);
-
     switch (kind) {
       case 'installed':
+        forgetApplicationInfo(key);
         reload = true;
         return;
       case 'uninstalled':
+        forgetApplicationInfo(key);
         removeApplication(key);
         return;
       case 'changed':
+        invalidateApplicationInfo(key);
         changed.push(key);
         return;
     }
