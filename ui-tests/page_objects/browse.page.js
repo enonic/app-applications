@@ -29,7 +29,6 @@ function buildCss(pageComponent) {
     toolbarButton: (label) =>
       `${TOOLBAR} button[data-component='Toolbar.Item'][aria-label='${label}']`,
     filterInput: `${PAGE} [data-component='FilterInput']`,
-    filterButton: `${PAGE} [data-component='FilterInput'] button[aria-label='Filter']`,
     searchInput: `${PAGE} [data-component='FilterInput'] input[data-component='Combobox.Input']`,
     filterClearButton: `${PAGE} [data-component='FilterInput'] button[aria-label='Clear the filter']`,
     filterTags: `${PAGE} [data-component='FilterInput'] [data-component='Tag']`,
@@ -298,19 +297,12 @@ class BrowsePage extends SectionPage {
     return tone === 'inverse';
   }
 
-  // Filter by field (the 'Filter' button and the dropdown it opens)
+  // Filter by field (the search input and the dropdown of fields it opens)
 
-  // Opens the dropdown of fields.
-  //
-  // TEMPORARY: the search input is clicked in place of the 'Filter' button. Since the Settings home
-  // page (app-settings #247) the rail's section icon sits level with this row, and the tooltip the
-  // pointer opens on it after a click covers the button, so a click on the button lands on the
-  // tooltip ("element click intercepted"). A click on the input opens the same dropdown
-  // (FilterInput's input calls `openList` on click), and the input reaches far past the tooltip.
-  // Put the button back once the shell keeps the tooltip clear of the section.
+  // Opens the dropdown of fields: a click on the input opens it.
   async clickOnFilterButton() {
     try {
-      await this.waitForElementEnabled(this.css.filterButton);
+      await this.waitForElementEnabled(this.css.searchInput);
       await this.clickOnElement(this.css.searchInput);
       await this.waitForElementDisplayed(this.css.filterPopup);
     } catch (err) {
