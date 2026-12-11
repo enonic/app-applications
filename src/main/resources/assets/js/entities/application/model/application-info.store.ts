@@ -7,20 +7,22 @@ export type ApplicationInfoEntry = {
   status: 'loading' | 'ready' | 'error';
   info?: ApplicationInfo;
   error?: string;
+  stale?: number;
 };
 
 /** One entry per application ever opened, kept for the session. */
 export const $applicationsInfo = map<Record<string, ApplicationInfoEntry | undefined>>({});
 
-// One load per key at a time. An answer lands under the key it was asked for, so a load is never
-// cancelled by the details column moving on — only by its entry being cleared.
+// One load per key at a time. An answer lands under its own key, so only invalidating or forgetting
+// the entry cancels a load — never the details column moving on.
 const pending = new Map<string, AbortController>();
 
 export function ensureApplicationInfo(key: string): void {
   const entry = $applicationsInfo.get()[key];
 
-  // An entry that failed is treated as a miss, so coming back to the application retries.
-  if ((entry != null && entry.status !== 'error') || pending.has(key)) {
+  // A failed or stale entry is a miss: coming back retries.
+  const held = entry != null && entry.status !== 'error' && entry.stale == null;
+  if (held || pending.has(key)) {
     return;
   }
 
@@ -28,17 +30,28 @@ export function ensureApplicationInfo(key: string): void {
 }
 
 /**
- * Forgets what an application provides — its descriptors change when it is started, stopped, updated or
- * uninstalled. An open panel reloads at once, because `useApplicationInfo` asks again for the missing
- * entry; anything else loads on its next visit.
+ * Marks an entry out of date: an open panel re-reads at once, any other on its next visit.
+ *
+ * ! A ready entry is kept: a command's refetch and the hub's event land 300 ms apart, and dropping it
+ * ! blanks an open panel between two identical answers.
  */
 export function invalidateApplicationInfo(key: string): void {
-  pending.get(key)?.abort();
-  pending.delete(key);
-
-  if ($applicationsInfo.get()[key] == null) {
+  const entry = $applicationsInfo.get()[key];
+  if (entry?.status !== 'ready') {
+    forgetApplicationInfo(key);
     return;
   }
+
+  cancel(key);
+
+  // ! A count, not a flag: each invalidation must change the entry, or `useApplicationInfo` never
+  // ! asks again after a re-read that failed or was cut short.
+  $applicationsInfo.setKey(key, { ...entry, stale: (entry.stale ?? 0) + 1 });
+}
+
+/** Drops the entry of a key uninstalled or installed anew: it describes another installation. */
+export function forgetApplicationInfo(key: string): void {
+  cancel(key);
   $applicationsInfo.setKey(key, undefined);
 }
 
@@ -46,12 +59,21 @@ export function invalidateApplicationInfo(key: string): void {
 // * Internal
 // *
 
+function cancel(key: string): void {
+  pending.get(key)?.abort();
+  pending.delete(key);
+}
+
 function load(key: string): void {
   const controller = new AbortController();
   pending.set(key, controller);
   const { signal } = controller;
 
-  $applicationsInfo.setKey(key, { status: 'loading' });
+  // A stale entry stays on screen through its re-read, failed or not.
+  const rereading = $applicationsInfo.get()[key]?.stale != null;
+  if (!rereading) {
+    $applicationsInfo.setKey(key, { status: 'loading' });
+  }
 
   void fetchApplicationInfo(key, signal)
     .match(
@@ -61,7 +83,7 @@ function load(key: string): void {
         }
       },
       (error) => {
-        if (!signal.aborted) {
+        if (!signal.aborted && !rereading) {
           $applicationsInfo.setKey(key, { status: 'error', error: error.message });
         }
       },
