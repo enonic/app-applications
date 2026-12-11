@@ -94,15 +94,27 @@ export function useBrowseSection<T extends { key: string }>({
     // ? The stores outlive the page, so the cleanup only has to run when it unmounts.
   }, []);
 
+  const rows = [...(leadingRows ?? []), ...visible.map(toRow)];
+
   // ! An item that is gone loses its tick here; a row the query hides keeps it. Only once loaded:
   // ! a load in flight or failed has no items.
   useEffect(() => {
-    if (status === 'ready') {
-      selection.retain(items.map(({ key }) => key));
+    if (status !== 'ready') {
+      return;
+    }
+
+    selection.retain(items.map(({ key }) => key));
+
+    // The item on show is gone: the details move to the last visible tick.
+    const shown = shownRowKey(visibleSelection(rows, selectedKeys), undefined);
+    if (
+      activeKey !== undefined &&
+      shown !== undefined &&
+      !items.some(({ key }) => key === activeKey)
+    ) {
+      openItem(shown);
     }
   }, [items, status, selection]);
-
-  const rows = [...(leadingRows ?? []), ...visible.map(toRow)];
 
   return {
     rows,
