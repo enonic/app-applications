@@ -14,6 +14,7 @@ import {
   postInstallApplicationFromFile,
   postInstallApplicationFromUrl,
 } from '../api/applications.api';
+import { invalidateApplicationInfo } from './application-info.store';
 import { endUpload, queueUploads, receiveUploadProgress } from './application-uploads.store';
 import type { Application } from './application.types';
 import { loadApplication, loadApplications } from './applications.load';
@@ -233,12 +234,16 @@ async function runLifecycleAction(
  * Refetches after a lifecycle call. XP publishes STARTED/STOPPED from inside the request being served,
  * so the hub usually refetches this anyway — but its client reports no connection state, and one
  * redundant round trip beats a list left stale by a feed that was down. ! One request, not one per key
- * — ours serialize.
+ * — ours serialize. What each application provides is forgotten too, as the hub would have it: the
+ * panel asks for it whatever the state, so what a stopped bundle no longer serves must not outlive
+ * the row saying so.
  */
 function resyncWithoutEvents(keys: readonly string[]): void {
   if (keys.length === 0) {
     return;
   }
+
+  keys.forEach((key) => invalidateApplicationInfo(key));
 
   if (keys.length === 1 && keys[0] != null) {
     void loadApplication(keys[0]);

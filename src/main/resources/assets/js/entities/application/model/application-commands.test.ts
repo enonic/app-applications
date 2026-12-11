@@ -21,6 +21,7 @@ import {
   uploadApplication,
   uploadApplications,
 } from './application-commands';
+import { $applicationsInfo } from './application-info.store';
 import { $applicationUploads, queueUploads } from './application-uploads.store';
 import type { Application } from './application.types';
 import { loadApplication, loadApplications } from './applications.load';
@@ -81,6 +82,7 @@ beforeEach(() => {
     'en',
   );
   $applicationUploads.set({});
+  $applicationsInfo.set({});
   vi.mocked(postInstallApplicationFromUrl).mockReset();
   vi.mocked(postInstallApplicationFromFile).mockReset();
   vi.mocked(postStartApplications).mockReset();
@@ -167,6 +169,23 @@ describe('stopApplications', () => {
     await stopApplications([booster], notify);
 
     expect(notificationTexts()).toEqual(['Could not stop Booster']);
+  });
+
+  // The panel shows what an application provides whatever its state, so what the bundle served
+  // while it ran must go with the row's state, hub or no hub.
+  it('forgets what the application it stopped provided, and keeps what the refused one did', async () => {
+    $applicationsInfo.set({
+      [booster.key]: { status: 'ready', info: undefined },
+      [fathom.key]: { status: 'ready', info: undefined },
+    });
+    vi.mocked(postStopApplications).mockReturnValue(
+      okAsync({ failedKeys: [fathom.key], forceRequiredKeys: [] }),
+    );
+
+    await stopApplications([booster, fathom], notify);
+
+    expect($applicationsInfo.get()[booster.key]).toBeUndefined();
+    expect($applicationsInfo.get()[fathom.key]).toEqual({ status: 'ready', info: undefined });
   });
 });
 
