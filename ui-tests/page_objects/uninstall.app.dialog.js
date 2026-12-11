@@ -4,8 +4,9 @@
  * The 'Confirm uninstall' dialog (features/uninstall-applications/ui/UninstallApplicationsDialog),
  * opened by 'Uninstall' in the toolbar or the row menu: the question, the display names of the
  * applications about to go, and a red 'Uninstall' button. One application is a click away; for
- * several the count has to be typed back into the gate first ('Enter 3 in the field and click
- * Uninstall'). The dialog closes as the uninstall starts; the outcome is a toast per application.
+ * several the count has to be typed back into the gate first ('Type 3 to confirm'), and for one
+ * virtual application its key, listed beside its display name ('Demo App (com.enonic.app.demo)').
+ * The dialog closes as the uninstall starts; the outcome is a toast per application.
  *
  * A modal portalled inside the section's shadow root, so every locator is CSS resolved through
  * SectionPage.
@@ -93,13 +94,13 @@ class UninstallAppDialog extends SectionPage {
     return await this.getTextInElements(this.css.targets);
   }
 
-  // Gate (several applications)
+  // Gate (several applications, or one virtual application)
 
   isConfirmInputDisplayed() {
     return this.isElementDisplayed(this.css.confirmInput);
   }
 
-  // The count to type back, as text ('3').
+  // What to type back, as text: the count ('3'), or the key of a virtual application.
   async getExpectedValue() {
     await this.waitForElementDisplayed(this.css.expectedValue);
     return await this.getText(this.css.expectedValue);
@@ -157,8 +158,8 @@ class UninstallAppDialog extends SectionPage {
 
   // Flows
 
-  // Confirms the uninstall: types the count back when the gate asks for it, then 'Uninstall'; the
-  // dialog goes away.
+  // Confirms the uninstall: types the count or the key back when the gate asks for it, then
+  // 'Uninstall'; the dialog goes away.
   async confirmUninstall() {
     await this.waitForDialogOpened();
     if (await this.isConfirmInputDisplayed()) {

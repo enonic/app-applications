@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
 
-import type { Application, ApplicationState } from '../../../entities/application';
+import type { Application, ApplicationDisplayState } from '../../../entities/application';
 import type { MarketApplication } from '../../../entities/market';
 import type { BrowseRow } from '../../../widgets/browse-list/browse-list';
 
-const STATE_LABEL_KEYS: Record<ApplicationState, string> = {
+const STATE_LABEL_KEYS: Record<ApplicationDisplayState, string> = {
   STARTED: 'applications.state.started',
   STOPPED: 'applications.state.stopped',
+  INSTALLED: 'applications.state.installed',
 };
 
-export function applicationStateLabelKey(state: ApplicationState): string {
+export function applicationStateLabelKey(state: ApplicationDisplayState): string {
   return STATE_LABEL_KEYS[state];
 }
 
@@ -40,17 +41,19 @@ export function toUploadRow(
   return { key: id, title: fileName, icon, meta: [progress], disabled: true };
 }
 
+export type ApplicationRowCells = {
+  icon?: ReactNode;
+  /** The application's kind, localized: `Global`, `Local`, … */
+  kindLabel?: string;
+  version?: ReactNode;
+  stateLabel?: string;
+};
+
 export function toApplicationRow(
   application: Application,
-  icon?: ReactNode,
-  stateLabel?: string,
-  version?: ReactNode,
+  { icon, kindLabel, version, stateLabel }: ApplicationRowCells = {},
 ): BrowseRow {
-  // An application XP ships cannot be stopped, and a codeless application is always started, so the
-  // state of either is a constant.
-  const meta = [version, application.system || application.codeless ? '' : stateLabel].filter(
-    (cell) => cell !== undefined,
-  );
+  const meta = [kindLabel, version, stateLabel].filter((cell) => cell !== undefined);
 
   return {
     key: application.key,

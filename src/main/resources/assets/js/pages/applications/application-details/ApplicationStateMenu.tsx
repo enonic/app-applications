@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 
 import {
   type Application,
+  displayStateOf,
   startApplications,
   stopApplications,
 } from '../../../entities/application';
@@ -28,7 +29,7 @@ export function ApplicationStateMenu({
   'data-component': componentName = APPLICATION_STATE_MENU_NAME,
 }: ApplicationStateMenuProps) {
   const { notify } = useHostFrame();
-  const stateLabel = useI18n(applicationStateLabelKey(application.state));
+  const stateLabel = useI18n(applicationStateLabelKey(displayStateOf(application)));
 
   const stoppable = isStoppable(application);
   const actionLabel = useI18n(stoppable ? 'applications.action.stop' : 'applications.action.start');

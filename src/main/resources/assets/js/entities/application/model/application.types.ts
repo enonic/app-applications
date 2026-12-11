@@ -1,5 +1,18 @@
 export type ApplicationState = 'STARTED' | 'STOPPED';
 
+/**
+ * The state as the section shows and filters it: XP's own for an application with code, `INSTALLED`
+ * for a codeless one, which runs nothing and is neither started nor stopped.
+ */
+export type ApplicationDisplayState = ApplicationState | 'INSTALLED';
+
+/**
+ * Where an application comes from: bundled with XP, deployed to this instance's directory, created
+ * on the instance as a schema with no version, or installed into the repository — a jar with code,
+ * or a codeless one declaring a version.
+ */
+export type ApplicationKind = 'SYSTEM' | 'LOCAL' | 'VIRTUAL' | 'GLOBAL';
+
 export type Application = {
   key: string;
   displayName: string;

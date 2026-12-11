@@ -1,7 +1,11 @@
 import { valuesOf, type FilterField, type FilterQuery, type FilterValue } from '@enonic/ui-kit';
 import { BellDot, Power } from 'lucide-react';
 
-import type { Application, ApplicationState } from '../../../entities/application';
+import {
+  type Application,
+  type ApplicationDisplayState,
+  displayStateOf,
+} from '../../../entities/application';
 import type { MarketApplicationsState } from '../../../entities/market';
 import { matchesEveryWord } from '../../../shared/filter';
 
@@ -15,12 +19,14 @@ type ApplicationFieldId = typeof STATE_FIELD | typeof UPGRADE_FIELD;
 
 const FIELD_IDS: readonly ApplicationFieldId[] = [STATE_FIELD, UPGRADE_FIELD];
 
-const STATES: readonly ApplicationState[] = ['STARTED', 'STOPPED'];
+// The state as the rows show it, so a pick leaves exactly the rows that read it.
+const STATES: readonly ApplicationDisplayState[] = ['STARTED', 'STOPPED', 'INSTALLED'];
 
 export type ApplicationFieldLabels = {
   state: string;
   started: string;
   stopped: string;
+  installed: string;
   upgrade: string;
   yes: string;
   no: string;
@@ -113,7 +119,7 @@ function passes(
 ): boolean {
   switch (field) {
     case STATE_FIELD:
-      return values.size === 0 || values.has(application.state);
+      return values.size === 0 || values.has(displayStateOf(application));
     case UPGRADE_FIELD:
       return values.size === 0 || values.has(upgradable.has(application.key) ? YES : NO);
   }
@@ -134,16 +140,17 @@ function yesNo(
 
 function stateValues(
   applications: readonly Application[],
-  labels: Pick<ApplicationFieldLabels, 'started' | 'stopped'>,
+  labels: Pick<ApplicationFieldLabels, 'started' | 'stopped' | 'installed'>,
 ): FilterValue[] {
-  const label: Record<ApplicationState, string> = {
+  const label: Record<ApplicationDisplayState, string> = {
     STARTED: labels.started,
     STOPPED: labels.stopped,
+    INSTALLED: labels.installed,
   };
 
   return STATES.map((state) => ({
     id: state,
     label: label[state],
-    count: applications.filter((application) => application.state === state).length,
+    count: applications.filter((application) => displayStateOf(application) === state).length,
   }));
 }

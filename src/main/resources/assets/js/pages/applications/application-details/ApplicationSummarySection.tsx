@@ -1,6 +1,10 @@
 import { Link } from '@enonic/ui';
 
-import type { Application } from '../../../entities/application';
+import {
+  type Application,
+  applicationKindLabelKey,
+  applicationKindOf,
+} from '../../../entities/application';
 import { formatDateTime } from '../../../shared/format';
 import { useI18n } from '../../../shared/i18n';
 import { DetailsPanel } from '../../../widgets/details-panel/DetailsPanel';
@@ -21,6 +25,7 @@ export function ApplicationSummarySection({
   const { key, description, version, modifiedTime, systemVersion, vendorName, vendorUrl } =
     application;
 
+  const kindLabel = useI18n(applicationKindLabelKey(applicationKindOf(application)));
   const vendorLinkLabel = useI18n('applications.details.vendorLink');
   const systemRequired = systemVersionRequirement(systemVersion);
 
@@ -32,6 +37,8 @@ export function ApplicationSummarySection({
       {description !== undefined && (
         <DetailsPanel.Field labelKey="applications.details.info">{description}</DetailsPanel.Field>
       )}
+
+      <DetailsPanel.Field labelKey="applications.details.kind">{kindLabel}</DetailsPanel.Field>
 
       {version !== undefined && (
         <DetailsPanel.Field labelKey="applications.details.version">{version}</DetailsPanel.Field>

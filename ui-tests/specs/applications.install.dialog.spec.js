@@ -193,7 +193,7 @@ describe("applications.install.dialog.spec - the 'Install applications' dialog: 
     // 4. The filter still holds: the one row stays.
     await installAppDialog.waitForMarketAppDisplayNames([APP.displayName]);
     // 5. Close the dialog: the grid lists the application, started, on the version the market
-    //    offered, with no badge - neither a system nor a local application.
+    //    offered, with no badge - neither a system nor a local application - and global in kind.
     await installAppDialog.clickOnCloseButton();
     await installAppDialog.waitForDialogClosed();
     await applicationsPage.waitForRowDisplayed(APP.key);
@@ -205,10 +205,12 @@ describe("applications.install.dialog.spec - the 'Install applications' dialog: 
     );
     // Check that the application is not a system or a local application, so no badge is shown on its row.
     assert.equal(await applicationsPage.getApplicationBadge(APP.key), undefined);
+    assert.equal(await applicationsPage.getApplicationKind(APP.key), appConst.APP_KIND.GLOBAL);
     // 6. Its details: the header reads the application, 'Started', with a link to the market.
     await applicationsPage.clickOnRowByKey(APP.key);
     await applicationDetails.waitForTitle(APP.displayName);
     assert.equal(await applicationDetails.getState(), appConst.APP_STATE.STARTED);
+    assert.equal(await applicationDetails.getType(), appConst.APP_KIND.GLOBAL);
     assert.equal(await applicationDetails.getKey(), APP.key);
     assert.equal(await applicationDetails.getVersionInstalled(), version);
     await applicationDetails.waitForMarketLinkDisplayed();

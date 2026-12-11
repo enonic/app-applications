@@ -41,28 +41,40 @@ describe('toApplicationRow', () => {
     expect(row.subtitle).toBe('Caches rendered pages');
   });
 
-  it('shows the version cell the page supplied and the state label, state last', () => {
-    const row = toApplicationRow(application(), undefined, 'Started', 'Installed: 1.2.0');
+  it('shows the kind, the version cell the page supplied and the state label, in that order', () => {
+    const row = toApplicationRow(application(), {
+      kindLabel: 'Global',
+      version: 'Installed: 1.2.0',
+      stateLabel: 'Started',
+    });
 
-    expect(row.meta).toEqual(['Installed: 1.2.0', 'Started']);
+    expect(row.meta).toEqual(['Global', 'Installed: 1.2.0', 'Started']);
   });
 
-  it('leaves out the version cell where the page supplied none', () => {
-    const row = toApplicationRow(application(), undefined, 'Stopped');
+  it('leaves out the cells the page supplied none for', () => {
+    const row = toApplicationRow(application(), { stateLabel: 'Stopped' });
 
     expect(row.meta).toEqual(['Stopped']);
   });
 
-  it('drops the state cell on an application XP ships, whose state cannot change', () => {
-    const row = toApplicationRow(application({ system: true }), undefined, 'Started', '1.2.0');
+  it('keeps the state cell on an application XP ships, although its state cannot change', () => {
+    const row = toApplicationRow(application({ system: true }), {
+      kindLabel: 'System',
+      version: '1.2.0',
+      stateLabel: 'Started',
+    });
 
-    expect(row.meta).toEqual(['1.2.0', '']);
+    expect(row.meta).toEqual(['System', '1.2.0', 'Started']);
   });
 
-  it('drops the state cell on a codeless application, which is always started', () => {
-    const row = toApplicationRow(application({ codeless: true }), undefined, 'Started', '1.2.0');
+  it('keeps the state cell the page supplied on a codeless application', () => {
+    const row = toApplicationRow(application({ codeless: true }), {
+      kindLabel: 'Global',
+      version: '1.2.0',
+      stateLabel: 'Installed',
+    });
 
-    expect(row.meta).toEqual(['1.2.0', '']);
+    expect(row.meta).toEqual(['Global', '1.2.0', 'Installed']);
   });
 
   it('dim a stopped application', () => {
@@ -108,9 +120,10 @@ describe('availableVersions', () => {
 });
 
 describe('applicationStateLabelKey', () => {
-  it('resolves a phrase key per state', () => {
+  it('resolves a phrase key per display state', () => {
     expect(applicationStateLabelKey('STARTED')).toBe('applications.state.started');
     expect(applicationStateLabelKey('STOPPED')).toBe('applications.state.stopped');
+    expect(applicationStateLabelKey('INSTALLED')).toBe('applications.state.installed');
   });
 });
 

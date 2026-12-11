@@ -7,7 +7,10 @@ import {
   $applications,
   $applicationUploads,
   ApplicationIcon,
+  applicationKindLabelKey,
+  applicationKindOf,
   ApplicationVersions,
+  displayStateOf,
   loadApplications,
 } from '../../entities/application';
 import { loadMarketApplications, useMarketApplications } from '../../entities/market';
@@ -67,6 +70,7 @@ export function ApplicationsPage() {
   const stateFieldLabel = useI18n('applications.filter.state');
   const startedLabel = useI18n('applications.state.started');
   const stoppedLabel = useI18n('applications.state.stopped');
+  const installedLabel = useI18n('applications.state.installed');
   const upgradeFieldLabel = useI18n('applications.filter.upgrade');
   const yesLabel = useI18n('applications.filter.yes');
   const noLabel = useI18n('applications.filter.no');
@@ -116,6 +120,7 @@ export function ApplicationsPage() {
           state: stateFieldLabel,
           started: startedLabel,
           stopped: stoppedLabel,
+          installed: installedLabel,
           upgrade: upgradeFieldLabel,
           yes: yesLabel,
           no: noLabel,
@@ -130,6 +135,7 @@ export function ApplicationsPage() {
       stateFieldLabel,
       startedLabel,
       stoppedLabel,
+      installedLabel,
       upgradeFieldLabel,
       yesLabel,
       noLabel,
@@ -164,21 +170,24 @@ export function ApplicationsPage() {
     visible,
     // A fresh icon element per row: Preact writes into a vnode as it renders it.
     toRow: (application) =>
-      toApplicationRow(
-        application,
-        <ApplicationIcon
-          icon={application.icon}
-          system={application.system}
-          local={application.local}
-        />,
-        i18n(applicationStateLabelKey(application.state)),
-        application.version == null ? undefined : (
+      toApplicationRow(application, {
+        icon: (
+          <ApplicationIcon
+            icon={application.icon}
+            system={application.system}
+            local={application.local}
+          />
+        ),
+        kindLabel: i18n(applicationKindLabelKey(applicationKindOf(application))),
+        // Always a cell, so the kind to its left stays in column where an application has no version.
+        version: (
           <ApplicationVersions
             installed={application.version}
             updateAvailable={available.has(application.key)}
           />
         ),
-      ),
+        stateLabel: i18n(applicationStateLabelKey(displayStateOf(application))),
+      }),
     leadingRows: uploadRows,
     reload: () => {
       void loadApplications();
