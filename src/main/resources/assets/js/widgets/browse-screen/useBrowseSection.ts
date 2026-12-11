@@ -112,10 +112,9 @@ export function useBrowseSection<T extends { key: string }>({
     selectedKeys,
     query,
     context: {
-      // ! Only the ticks on screen: a query hides rows without unticking them, and an action must
-      // ! never reach a row the user cannot see. Content Studio scopes the same way, through its
-      // ! loadedSelectionCount. The hidden ticks stay in the store and come back with the query.
-      selected: visible.filter(({ key }) => selectedKeys.has(key)),
+      // ! Every tick, hidden ones too: a query hides rows without narrowing what an action
+      // ! reaches. Content Studio acts on its whole selection the same way.
+      selected: items.filter(({ key }) => selectedKeys.has(key)),
       active: items.find(({ key }) => key === activeKey),
     },
     onQueryChange: filter.set,
