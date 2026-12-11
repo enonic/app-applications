@@ -4,7 +4,12 @@ import { useEffect } from 'preact/hooks';
 
 import type { FilterStore } from '../../shared/filter';
 import type { SelectionStore } from '../../shared/selection';
-import { type BrowseListStatus, type BrowseRow, shownRowKey } from '../browse-list/browse-list';
+import {
+  type BrowseListStatus,
+  type BrowseRow,
+  visibleSelection,
+  shownRowKey,
+} from '../browse-list/browse-list';
 import type { ActionContext } from '../browse-toolbar/actions';
 
 export type BrowseSectionOptions<T extends { key: string }> = {
@@ -89,8 +94,18 @@ export function useBrowseSection<T extends { key: string }>({
     // ? The stores outlive the page, so the cleanup only has to run when it unmounts.
   }, []);
 
+  // ! An item that is gone loses its tick here; a row the query hides keeps it. Only once loaded:
+  // ! a load in flight or failed has no items.
+  useEffect(() => {
+    if (status === 'ready') {
+      selection.retain(items.map(({ key }) => key));
+    }
+  }, [items, status, selection]);
+
+  const rows = [...(leadingRows ?? []), ...visible.map(toRow)];
+
   return {
-    rows: [...(leadingRows ?? []), ...visible.map(toRow)],
+    rows,
     itemAt: (key) => items.find((item) => item.key === key),
     status,
     activeKey,
@@ -109,7 +124,8 @@ export function useBrowseSection<T extends { key: string }>({
 
       // The details column follows the selection: it stays on a row that is ticked, and moves to
       // the row ticked last when it is not. Ticking therefore never leaves it on a row from before.
-      const shown = shownRowKey(keys, activeKey);
+      // ? Visible ticks only, or unticking the last visible row would open a hidden one.
+      const shown = shownRowKey(visibleSelection(rows, keys), activeKey);
       if (shown !== undefined && shown !== activeKey) {
         openItem(shown);
       }

@@ -66,6 +66,32 @@ export function toggledSelection(
   return next;
 }
 
+/**
+ * The ticks that have a row. ! `TreeList` gets these only: it drops any key without a row and
+ * reports the rest as the whole selection.
+ */
+export function visibleSelection(
+  rows: readonly BrowseRow[],
+  selectedKeys: ReadonlySet<string>,
+): ReadonlySet<string> {
+  const rowKeys = new Set(rows.map((row) => row.key));
+  const visible = [...selectedKeys].filter((key) => rowKeys.has(key));
+
+  return visible.length === selectedKeys.size ? selectedKeys : new Set(visible);
+}
+
+/** The whole selection after `TreeList` reported the visible part: hidden ticks stay, new ones go last. */
+export function mergedSelection(
+  rows: readonly BrowseRow[],
+  selectedKeys: ReadonlySet<string>,
+  reported: ReadonlySet<string>,
+): ReadonlySet<string> {
+  const rowKeys = new Set(rows.map((row) => row.key));
+  const kept = [...selectedKeys].filter((key) => !rowKeys.has(key) || reported.has(key));
+
+  return new Set([...kept, ...reported]);
+}
+
 export type RowTarget = {
   /** Drop the ticks. */
   clearSelection: boolean;

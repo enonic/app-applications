@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   type BrowseRow,
   contextMenuTarget,
+  visibleSelection,
+  mergedSelection,
   rowClickTarget,
   rowInteractions,
   shownRowKey,
@@ -75,6 +77,67 @@ describe('toggledSelection', () => {
     toggledSelection(before, 'b', true);
 
     expect([...before]).toEqual(['a']);
+  });
+});
+
+describe('visibleSelection', () => {
+  it('leaves out the ticks a query hides', () => {
+    expect([...visibleSelection([row('a'), row('c')], new Set(['a', 'b']))]).toEqual(['a']);
+  });
+
+  it('keeps tick order rather than row order', () => {
+    expect([...visibleSelection([row('a'), row('b'), row('c')], new Set(['c', 'z', 'a']))]).toEqual(
+      ['c', 'a'],
+    );
+  });
+
+  it('is the given set while nothing is hidden', () => {
+    const selected = new Set(['a']);
+
+    expect(visibleSelection([row('a'), row('b')], selected)).toBe(selected);
+  });
+
+  it('is empty when every tick is hidden', () => {
+    expect(visibleSelection([row('c'), row('d')], new Set(['a', 'b'])).size).toBe(0);
+  });
+});
+
+describe('mergedSelection', () => {
+  const visible = [row('a'), row('c')];
+
+  it('adds a visible row ticked with Space beside a hidden tick', () => {
+    expect([...mergedSelection(visible, new Set(['a', 'b']), new Set(['a', 'c']))]).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
+  });
+
+  it('keeps the hidden tick when the visible one is unticked or Escape drops it', () => {
+    expect([...mergedSelection(visible, new Set(['a', 'b']), new Set())]).toEqual(['b']);
+  });
+
+  it('keeps every tick when Escape finds none of them visible', () => {
+    expect([...mergedSelection([row('c'), row('d')], new Set(['a', 'b']), new Set())]).toEqual([
+      'a',
+      'b',
+    ]);
+  });
+
+  it('keeps the hidden tick when Ctrl+A unticks every visible row', () => {
+    expect([...mergedSelection(visible, new Set(['a', 'b', 'c']), new Set())]).toEqual(['b']);
+  });
+
+  it('keeps the hidden ticks when the list reports only the rows it still has', () => {
+    expect([...mergedSelection(visible, new Set(['a', 'b']), new Set(['a']))]).toEqual(['a', 'b']);
+  });
+
+  it('puts a new tick last, whatever order the list reports in', () => {
+    expect([...mergedSelection(visible, new Set(['c', 'b']), new Set(['a', 'c']))]).toEqual([
+      'c',
+      'b',
+      'a',
+    ]);
   });
 });
 
