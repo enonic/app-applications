@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setGraphQlEndpoint } from '../../../shared/api';
 import { $config, type Config, setConfig } from '../../../shared/config';
+import { ForceRequiredError } from '../model/force-required';
 import {
   fetchApplication,
   fetchApplications,
@@ -87,6 +88,7 @@ describe('fetchApplications', () => {
             state: 'STARTED',
             system: false,
             local: false,
+            codeless: false,
             modifiedTime: '2026-05-07T12:42:39Z',
             systemVersion: '[7.15.0,8.0.0)',
             vendorName: 'Enonic AS',
@@ -108,6 +110,7 @@ describe('fetchApplications', () => {
         state: 'STARTED',
         system: false,
         local: false,
+        codeless: false,
         icon: undefined,
         modifiedTime: '2026-05-07T12:42:39Z',
         systemVersion: '[7.15.0,8.0.0)',
@@ -129,6 +132,7 @@ describe('fetchApplications', () => {
             state: 'STOPPED',
             system: true,
             local: true,
+            codeless: true,
             modifiedTime: null,
             systemVersion: null,
             vendorName: null,
@@ -149,6 +153,7 @@ describe('fetchApplications', () => {
         state: 'STOPPED',
         system: true,
         local: true,
+        codeless: true,
         icon: undefined,
         modifiedTime: undefined,
         systemVersion: undefined,
@@ -372,18 +377,48 @@ describe('postInstallApplicationFromUrl', () => {
     });
   });
 
+  it('sends force along when told to', async () => {
+    respondWith({ key: 'com.enonic.app.booster', version: '3.0.1' });
+
+    await postInstallApplicationFromUrl({ url: DOWNLOAD_URL, sha512: 'abc', force: true });
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      '/_/server:app/installUrl',
+      expect.objectContaining({
+        body: JSON.stringify({ URL: DOWNLOAD_URL, sha512: 'abc', force: true }),
+      }),
+    );
+  });
+
   // The reason a refused install is worth naming: core's message is what tells an operator whether
   // the url was outside the allowlist or the checksum was missing.
   it('fails with the reason core gave', async () => {
     globalThis.fetch = vi
       .fn()
       .mockResolvedValue(
-        new Response('{"message":"SHA512 checksum is required for installUrl"}', { status: 409 }),
+        new Response('{"message":"SHA512 checksum is required for installUrl"}', { status: 400 }),
       );
 
     const result = await postInstallApplicationFromUrl({ url: DOWNLOAD_URL });
 
     expect(result._unsafeUnwrapErr().message).toBe('SHA512 checksum is required for installUrl');
+    expect(result._unsafeUnwrapErr()).not.toBeInstanceOf(ForceRequiredError);
+  });
+
+  // The one status with a meaning of its own: the application in place is codeless, or its schema
+  // was modified after it was installed, and the same request with force installs.
+  it('answers a 409 as a force being required', async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(
+        new Response('{"message":"Cannot install over codeless application"}', { status: 409 }),
+      );
+
+    const result = await postInstallApplicationFromUrl({ url: DOWNLOAD_URL });
+
+    const error = result._unsafeUnwrapErr();
+    expect(error).toBeInstanceOf(ForceRequiredError);
+    expect(error.message).toBe('Cannot install over codeless application');
   });
 
   it('fails before the request when the configuration is not read yet', async () => {
@@ -443,6 +478,26 @@ describe('postInstallApplicationFromFile', () => {
 
     expect(sent.url).toBe('/_/server:app/install');
     expect(sent.formData?.get('file')).toBe(jar);
+    expect(sent.formData?.has('force')).toBe(false);
+  });
+
+  // Core reads the flag off the multipart form, beside the jar.
+  it('sends force as a form field when told to', async () => {
+    respondWithUpload(200, '{"key":"com.enonic.app.booster","version":"3.0.1","title":"Booster"}');
+
+    await postInstallApplicationFromFile({ file: jar, force: true });
+
+    expect(sent.formData?.get('force')).toBe('true');
+  });
+
+  it('answers a 409 as a force being required', async () => {
+    respondWithUpload(409, '{"message":"Cannot install over codeless application"}');
+
+    const result = await postInstallApplicationFromFile({ file: jar });
+
+    const error = result._unsafeUnwrapErr();
+    expect(error).toBeInstanceOf(ForceRequiredError);
+    expect(error.message).toBe('Cannot install over codeless application');
   });
 
   it('answers with the application core built out of the jar', async () => {

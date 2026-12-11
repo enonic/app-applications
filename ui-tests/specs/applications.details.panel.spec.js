@@ -74,6 +74,12 @@ describe('applications.details.panel.spec - the details panel of an application:
       'The version installed should be the one the row shows',
     );
     assert.equal(await applicationDetails.getKey(), SIMPLE_SITE.key);
+    // Every installed application has a time: the one it was installed at, until it is edited.
+    let lastModified = await applicationDetails.getLastModified();
+    assert.ok(
+      lastModified !== undefined && lastModified.length > 0,
+      `'Last modified' should show a date and time, but was '${lastModified}'`,
+    );
     // 5. No vendor is named, no update is offered: the fields are left out.
     assert.equal(await applicationDetails.getVendor(), undefined);
     assert.equal(await applicationDetails.getUpdateAvailable(), undefined);

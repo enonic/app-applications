@@ -10,8 +10,10 @@ export type ApplicationIconProps = {
   /** `sm` for a list row, `lg` for the details header. */
   size?: 'sm' | 'lg';
   /**
-   * The application's own flags: at most one corner badge, system before local. Absent for an icon standing
-   * for no installed application — a market entry, or a form placeholder.
+   * The application's own flags: at most one corner badge, system before local. Absent for an icon
+   * standing for no installed application — a market entry, or a form placeholder. ? A codeless
+   * application gets no badge: owning nothing but a schema is not a state an operator acts on, so it
+   * reads as any other application.
    */
   system?: boolean;
   local?: boolean;
