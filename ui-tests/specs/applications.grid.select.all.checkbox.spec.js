@@ -224,8 +224,8 @@ describe("applications.grid.select.all.checkbox.spec - 'Select all': the toolbar
   });
 
   // https://github.com/enonic/app-applications/issues/2501
-  // TODO: enable once a hidden row keeps its tick. Today the tick is dropped as soon as the filter
-  it.skip("GIVEN two rows are ticked WHEN a text filter hides one of them AND 'Stop' has been clicked THEN only the listed row should be stopped AND the hidden one should stay started and ticked", async () => {
+  // A filter hides a row without unticking it, and an action reaches every ticked row, hidden or not.
+  it("GIVEN two rows are ticked WHEN a text filter hides one of them AND 'Stop' has been clicked THEN both rows should be stopped AND the hidden one should stay ticked", async () => {
     await settingsUtils.navigateToApplicationsSection();
     let applicationsPage = new ApplicationsPage();
     await applicationsPage.waitForApplicationsListLoaded();
@@ -233,15 +233,16 @@ describe("applications.grid.select.all.checkbox.spec - 'Select all': the toolbar
     await applicationsPage.clickOnCheckboxByKey(SIMPLE_SITE.key);
     await applicationsPage.clickOnCheckboxByKey(MY_FIRST_APP.key);
     await applicationsPage.waitForStopButtonEnabled();
-    // 2. Narrow the list to one of them: the other is hidden, still ticked, and 'Select all'
-    //    reads as checked - every listed row is.
+    // 2. Narrow the list to one of them: it stays ticked, and 'Select all' reads as checked -
+    //    every listed row is.
     await applicationsPage.searchByText(MY_FIRST_APP.key);
     await applicationsPage.waitForApplicationDisplayNames([MY_FIRST_APP.displayName]);
+    await applicationsPage.waitForRowChecked(MY_FIRST_APP.key);
     assert.ok(
       await applicationsPage.isSelectAllCheckboxSelected(),
       "'Select all' should be checked while the one listed row is",
     );
-    // 3. Click on 'Stop': the listed row is stopped, Stop is off - nothing listed is left to stop.
+    // 3. Click on 'Stop': it acts on both ticked rows, so nothing is left to stop.
     await applicationsPage.clickOnStopButton();
     await applicationsPage.waitForApplicationState(
       MY_FIRST_APP.key,
@@ -249,33 +250,27 @@ describe("applications.grid.select.all.checkbox.spec - 'Select all': the toolbar
       appConst.TIMEOUT.LONG,
     );
     await applicationsPage.waitForStopButtonDisabled(appConst.TIMEOUT.LONG);
-    // 4. Clear the filter: the hidden row is listed again, started and still ticked, and Stop is
-    //    back on for it.
+    await applicationsPage.waitForStartButtonEnabled();
+    // 4. Clear the filter: the hidden row is listed again, stopped and still ticked.
     await applicationsPage.clickOnClearFilterButton();
     await applicationsPage.waitForRowDisplayed(SIMPLE_SITE.key);
     await settingsUtils.saveScreenshot('grid_stop_under_filter_cleared');
-    assert.equal(
-      await applicationsPage.getApplicationState(SIMPLE_SITE.key),
-      appConst.APP_STATE.STARTED,
-      'The hidden row should not have been stopped',
-    );
-    assert.ok(
-      await applicationsPage.waitForRowChecked(SIMPLE_SITE.key),
-      'The hidden row should still be checked',
-    );
-    assert.equal(
-      await applicationsPage.getApplicationState(MY_FIRST_APP.key),
-      appConst.APP_STATE.STOPPED,
-    );
-    await applicationsPage.waitForStopButtonEnabled();
-    await applicationsPage.waitForStartButtonEnabled();
-    // 5. Click on 'Start': the stopped row is started again, so the application is left as found.
-    await applicationsPage.clickOnStartButton();
     await applicationsPage.waitForApplicationState(
-      MY_FIRST_APP.key,
-      appConst.APP_STATE.STARTED,
+      SIMPLE_SITE.key,
+      appConst.APP_STATE.STOPPED,
       appConst.TIMEOUT.LONG,
     );
+    await applicationsPage.waitForRowChecked(SIMPLE_SITE.key);
+    await applicationsPage.waitForRowChecked(MY_FIRST_APP.key);
+    // 5. Click on 'Start': both rows are started again, so the applications are left as found.
+    await applicationsPage.clickOnStartButton();
+    for (const key of [SIMPLE_SITE.key, MY_FIRST_APP.key]) {
+      await applicationsPage.waitForApplicationState(
+        key,
+        appConst.APP_STATE.STARTED,
+        appConst.TIMEOUT.LONG,
+      );
+    }
     await applicationsPage.waitForStartButtonDisabled();
   });
 

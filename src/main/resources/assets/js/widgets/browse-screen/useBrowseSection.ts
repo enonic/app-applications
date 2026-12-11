@@ -4,7 +4,12 @@ import { useEffect } from 'preact/hooks';
 
 import type { FilterStore } from '../../shared/filter';
 import type { SelectionStore } from '../../shared/selection';
-import { type BrowseListStatus, type BrowseRow, shownRowKey } from '../browse-list/browse-list';
+import {
+  type BrowseListStatus,
+  type BrowseRow,
+  visibleSelection,
+  shownRowKey,
+} from '../browse-list/browse-list';
 import type { ActionContext } from '../browse-toolbar/actions';
 
 export type BrowseSectionOptions<T extends { key: string }> = {
@@ -89,18 +94,39 @@ export function useBrowseSection<T extends { key: string }>({
     // ? The stores outlive the page, so the cleanup only has to run when it unmounts.
   }, []);
 
+  const rows = [...(leadingRows ?? []), ...visible.map(toRow)];
+
+  // ! An item that is gone loses its tick here; a row the query hides keeps it. Only once loaded:
+  // ! a load in flight or failed has no items.
+  useEffect(() => {
+    if (status !== 'ready') {
+      return;
+    }
+
+    selection.retain(items.map(({ key }) => key));
+
+    // The item on show is gone: the details move to the last visible tick.
+    const shown = shownRowKey(visibleSelection(rows, selectedKeys), undefined);
+    if (
+      activeKey !== undefined &&
+      shown !== undefined &&
+      !items.some(({ key }) => key === activeKey)
+    ) {
+      openItem(shown);
+    }
+  }, [items, status, selection]);
+
   return {
-    rows: [...(leadingRows ?? []), ...visible.map(toRow)],
+    rows,
     itemAt: (key) => items.find((item) => item.key === key),
     status,
     activeKey,
     selectedKeys,
     query,
     context: {
-      // ! Only the ticks on screen: a query hides rows without unticking them, and an action must
-      // ! never reach a row the user cannot see. Content Studio scopes the same way, through its
-      // ! loadedSelectionCount. The hidden ticks stay in the store and come back with the query.
-      selected: visible.filter(({ key }) => selectedKeys.has(key)),
+      // ! Every tick, hidden ones too: a query hides rows without narrowing what an action
+      // ! reaches. Content Studio acts on its whole selection the same way.
+      selected: items.filter(({ key }) => selectedKeys.has(key)),
       active: items.find(({ key }) => key === activeKey),
     },
     onQueryChange: filter.set,
@@ -109,7 +135,8 @@ export function useBrowseSection<T extends { key: string }>({
 
       // The details column follows the selection: it stays on a row that is ticked, and moves to
       // the row ticked last when it is not. Ticking therefore never leaves it on a row from before.
-      const shown = shownRowKey(keys, activeKey);
+      // ? Visible ticks only, or unticking the last visible row would open a hidden one.
+      const shown = shownRowKey(visibleSelection(rows, keys), activeKey);
       if (shown !== undefined && shown !== activeKey) {
         openItem(shown);
       }

@@ -6,8 +6,8 @@ import { BrowseLayout } from '../browse-layout/BrowseLayout';
 import {
   type BrowseListStatus,
   type BrowseRow,
-  selectableKeys,
   selectAllState,
+  selectAllTarget,
 } from '../browse-list/browse-list';
 import { BrowseList } from '../browse-list/BrowseList';
 import { BrowseListContextMenu } from '../browse-list/BrowseListContextMenu';
@@ -112,8 +112,9 @@ export function BrowseScreen<T>({
     void action.run(ctx);
   };
 
-  const handleSelectAllChange = (checked: boolean): void => {
-    onSelectionChange(checked ? new Set(selectableKeys(rows)) : new Set());
+  // ? The checkbox's own `checked` is not read: a click on a mixed box unticks, as in Content Studio.
+  const handleSelectAllChange = (): void => {
+    onSelectionChange(selectAllTarget(rows, selectedKeys));
   };
 
   return (

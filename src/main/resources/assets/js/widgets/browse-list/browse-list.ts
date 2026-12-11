@@ -32,23 +32,28 @@ export function selectableKeys(rows: readonly BrowseRow[]): string[] {
 
 /**
  * `Select all` covers the rows currently loaded, not every row matching the query —
- * nothing here can know about the rest.
+ * nothing here can know about the rest. Unchecked only with no tick at all, hidden ones counted;
+ * checked when every visible row is ticked.
  */
 export function selectAllState(
   rows: readonly BrowseRow[],
   selectedKeys: ReadonlySet<string>,
 ): boolean | 'indeterminate' {
+  if (selectedKeys.size === 0) {
+    return false;
+  }
+
   const keys = selectableKeys(rows);
-  if (keys.length === 0) {
-    return false;
-  }
 
-  const selected = keys.filter((key) => selectedKeys.has(key)).length;
-  if (selected === 0) {
-    return false;
-  }
+  return keys.length > 0 && keys.every((key) => selectedKeys.has(key)) ? true : 'indeterminate';
+}
 
-  return selected === keys.length ? true : 'indeterminate';
+/** What a click on `Select all` leaves ticked: the visible rows when nothing was, nothing otherwise. */
+export function selectAllTarget(
+  rows: readonly BrowseRow[],
+  selectedKeys: ReadonlySet<string>,
+): ReadonlySet<string> {
+  return new Set(selectedKeys.size === 0 ? selectableKeys(rows) : []);
 }
 
 /** The selection a tick leaves behind. */
@@ -64,6 +69,32 @@ export function toggledSelection(
     next.delete(key);
   }
   return next;
+}
+
+/**
+ * The ticks that have a row. ! `TreeList` gets these only: it drops any key without a row and
+ * reports the rest as the whole selection.
+ */
+export function visibleSelection(
+  rows: readonly BrowseRow[],
+  selectedKeys: ReadonlySet<string>,
+): ReadonlySet<string> {
+  const rowKeys = new Set(rows.map((row) => row.key));
+  const visible = [...selectedKeys].filter((key) => rowKeys.has(key));
+
+  return visible.length === selectedKeys.size ? selectedKeys : new Set(visible);
+}
+
+/** The whole selection after `TreeList` reported the visible part: hidden ticks stay, new ones go last. */
+export function mergedSelection(
+  rows: readonly BrowseRow[],
+  selectedKeys: ReadonlySet<string>,
+  reported: ReadonlySet<string>,
+): ReadonlySet<string> {
+  const rowKeys = new Set(rows.map((row) => row.key));
+  const kept = [...selectedKeys].filter((key) => !rowKeys.has(key) || reported.has(key));
+
+  return new Set([...kept, ...reported]);
 }
 
 export type RowTarget = {
