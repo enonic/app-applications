@@ -2,7 +2,11 @@ import { atom } from 'nanostores';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HUB_TOPICS, type TopicHandlers } from '../../../shared/admin-events';
-import { $applicationsInfo, invalidateApplicationInfo } from './application-info.store';
+import {
+  $applicationsInfo,
+  forgetApplicationInfo,
+  invalidateApplicationInfo,
+} from './application-info.store';
 import { loadApplication, loadApplications } from './applications.load';
 import { start, stop, toApplicationChange } from './applications.service';
 import { $applications, removeApplication } from './applications.store';
@@ -22,6 +26,7 @@ vi.mock('../../../shared/admin-events', async (importOriginal) => ({
 
 vi.mock('./application-info.store', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./application-info.store')>()),
+  forgetApplicationInfo: vi.fn(),
   invalidateApplicationInfo: vi.fn(),
 }));
 
@@ -93,6 +98,7 @@ describe('the applications service', () => {
     vi.mocked(loadApplication).mockReset();
     vi.mocked(loadApplications).mockReset();
     vi.mocked(removeApplication).mockReset();
+    vi.mocked(forgetApplicationInfo).mockReset();
     vi.mocked(invalidateApplicationInfo).mockReset();
     $applications.set({ status: 'ready', items: [] });
     $applicationsInfo.set({});
@@ -133,10 +139,20 @@ describe('the applications service', () => {
     expect(loadApplication).not.toHaveBeenCalled();
   });
 
-  it('forgets what the application provides, whatever the change was', () => {
+  it('marks what a changed application provides as out of date, the entry kept', () => {
     emit(message('UPDATED', 'com.enonic.app.booster'));
 
     expect(invalidateApplicationInfo).toHaveBeenCalledWith('com.enonic.app.booster');
+    expect(forgetApplicationInfo).not.toHaveBeenCalled();
+  });
+
+  it('forgets what an application provided once it is uninstalled, or installed anew', () => {
+    emit(message('UNINSTALLED', 'com.enonic.app.fathom'));
+    emit(message('INSTALLED', 'com.enonic.app.booster'));
+
+    expect(forgetApplicationInfo).toHaveBeenCalledWith('com.enonic.app.fathom');
+    expect(forgetApplicationInfo).toHaveBeenCalledWith('com.enonic.app.booster');
+    expect(invalidateApplicationInfo).not.toHaveBeenCalled();
   });
 
   it('ignores a message it cannot read as a change', () => {
