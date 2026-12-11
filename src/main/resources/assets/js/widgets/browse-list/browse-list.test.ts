@@ -10,6 +10,7 @@ import {
   shownRowKey,
   selectableKeys,
   selectAllState,
+  selectAllTarget,
   toggledSelection,
 } from './browse-list';
 
@@ -61,8 +62,42 @@ describe('selectAllState', () => {
     expect(selectAllState([row('a'), unselectableRow('system')], new Set(['a']))).toBe(true);
   });
 
-  it('ignores keys that no longer have a row', () => {
-    expect(selectAllState([row('a')], new Set(['a', 'gone']))).toBe(true);
+  it('stays checked with a hidden tick beside the visible ones', () => {
+    expect(selectAllState([row('a'), row('c')], new Set(['a', 'b', 'c']))).toBe(true);
+  });
+
+  it('is indeterminate with one tick visible and one hidden', () => {
+    expect(selectAllState([row('a'), row('c')], new Set(['a', 'b']))).toBe('indeterminate');
+  });
+
+  it('is indeterminate when only hidden rows are ticked', () => {
+    expect(selectAllState([row('c'), row('d')], new Set(['a', 'b']))).toBe('indeterminate');
+    expect(selectAllState([], new Set(['a']))).toBe('indeterminate');
+  });
+});
+
+describe('selectAllTarget', () => {
+  it('ticks the visible rows when nothing is ticked', () => {
+    expect([...selectAllTarget([row('a'), row('c')], new Set())]).toEqual(['a', 'c']);
+  });
+
+  it('leaves out the rows a tick may not reach', () => {
+    const rows = [row('a'), row('upload-1', true), unselectableRow('system')];
+
+    expect([...selectAllTarget(rows, new Set())]).toEqual(['a']);
+  });
+
+  it('unticks every row from a mixed box, hidden ones too', () => {
+    expect(selectAllTarget([row('a'), row('c')], new Set(['a', 'b'])).size).toBe(0);
+  });
+
+  it('unticks the hidden rows rather than ticking the visible ones', () => {
+    expect(selectAllTarget([row('c'), row('d')], new Set(['a', 'b'])).size).toBe(0);
+  });
+
+  it('unticks every row from a checked box, hidden ones too', () => {
+    expect(selectAllTarget([row('a'), row('c')], new Set(['a', 'c'])).size).toBe(0);
+    expect(selectAllTarget([row('a'), row('c')], new Set(['a', 'b', 'c'])).size).toBe(0);
   });
 });
 

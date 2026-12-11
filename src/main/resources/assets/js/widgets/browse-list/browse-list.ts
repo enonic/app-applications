@@ -32,23 +32,28 @@ export function selectableKeys(rows: readonly BrowseRow[]): string[] {
 
 /**
  * `Select all` covers the rows currently loaded, not every row matching the query —
- * nothing here can know about the rest.
+ * nothing here can know about the rest. Unchecked only with no tick at all, hidden ones counted;
+ * checked when every visible row is ticked.
  */
 export function selectAllState(
   rows: readonly BrowseRow[],
   selectedKeys: ReadonlySet<string>,
 ): boolean | 'indeterminate' {
+  if (selectedKeys.size === 0) {
+    return false;
+  }
+
   const keys = selectableKeys(rows);
-  if (keys.length === 0) {
-    return false;
-  }
 
-  const selected = keys.filter((key) => selectedKeys.has(key)).length;
-  if (selected === 0) {
-    return false;
-  }
+  return keys.length > 0 && keys.every((key) => selectedKeys.has(key)) ? true : 'indeterminate';
+}
 
-  return selected === keys.length ? true : 'indeterminate';
+/** What a click on `Select all` leaves ticked: the visible rows when nothing was, nothing otherwise. */
+export function selectAllTarget(
+  rows: readonly BrowseRow[],
+  selectedKeys: ReadonlySet<string>,
+): ReadonlySet<string> {
+  return new Set(selectedKeys.size === 0 ? selectableKeys(rows) : []);
 }
 
 /** The selection a tick leaves behind. */
