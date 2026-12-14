@@ -20,8 +20,8 @@ repositories {
 // Same Node + pnpm as the root build; share its download dirs so a checkout fetches Node once.
 node {
     download = true
-    version = '24.23.0'
-    pnpmVersion = '10.34.9'
+    version = '24.24.0'
+    pnpmVersion = '10.34.10'
     workDir = rootProject.file( '.gradle/nodejs' )
     pnpmWorkDir = rootProject.file( '.gradle/pnpm' )
 }
