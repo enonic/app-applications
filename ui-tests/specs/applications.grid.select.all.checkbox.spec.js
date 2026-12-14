@@ -274,6 +274,92 @@ describe("applications.grid.select.all.checkbox.spec - 'Select all': the toolbar
     await applicationsPage.waitForStartButtonDisabled();
   });
 
+  // https://github.com/enonic/app-applications/issues/2501
+  // 'Select all' counts the ticks a filter hides: it is indeterminate while only hidden rows are
+  // ticked, and a click on it unticks them rather than ticking the rows listed.
+  it("GIVEN a row is ticked AND a text filter hides it WHEN 'Select all' has been clicked THEN the listed row should stay unchecked AND once the filter has been cleared nothing should be checked", async () => {
+    await settingsUtils.navigateToApplicationsSection();
+    let applicationsPage = new ApplicationsPage();
+    await applicationsPage.waitForApplicationsListLoaded();
+    // 1. Tick one row.
+    await applicationsPage.clickOnCheckboxByKey(SIMPLE_SITE.key);
+    // 2. Narrow the list to another row: it is listed unticked, and 'Select all' reads as
+    //    indeterminate - the one tick is on a row the filter hides.
+    await applicationsPage.searchByText(MY_FIRST_APP.key);
+    await applicationsPage.waitForApplicationDisplayNames([MY_FIRST_APP.displayName]);
+    assert.ok(
+      !(await applicationsPage.isRowChecked(MY_FIRST_APP.key)),
+      'The listed row should not be checked',
+    );
+    assert.ok(
+      await applicationsPage.isSelectAllCheckboxIndeterminate(),
+      "'Select all' should be indeterminate while only a hidden row is ticked",
+    );
+    // 3. Click on 'Select all': the hidden tick is dropped, and the listed row is not ticked.
+    await applicationsPage.clickOnSelectAllCheckbox();
+    await settingsUtils.saveScreenshot('grid_select_all_hidden_tick_cleared');
+    assert.ok(
+      !(await applicationsPage.isSelectAllCheckboxSelected()),
+      "'Select all' should not be checked",
+    );
+    assert.ok(
+      !(await applicationsPage.isSelectAllCheckboxIndeterminate()),
+      "'Select all' should not be indeterminate once nothing is ticked",
+    );
+    assert.ok(
+      !(await applicationsPage.isRowChecked(MY_FIRST_APP.key)),
+      'The listed row should stay unchecked',
+    );
+    // 4. Clear the filter: the hidden row is listed again, unticked.
+    await applicationsPage.clickOnClearFilterButton();
+    await applicationsPage.waitForRowDisplayed(SIMPLE_SITE.key);
+    for (const key of [SIMPLE_SITE.key, MY_FIRST_APP.key]) {
+      assert.ok(
+        !(await applicationsPage.isRowChecked(key)),
+        `The row '${key}' should not be checked`,
+      );
+    }
+    assert.ok(
+      !(await applicationsPage.isSelectAllCheckboxIndeterminate()),
+      "'Select all' should stay unchecked once the filter is cleared",
+    );
+  });
+
+  // https://github.com/enonic/app-applications/issues/2501
+  // The details show the row ticked last, whether or not the filter lists it.
+  it('GIVEN a ticked row is hidden by a text filter AND the listed row has been ticked WHEN the listed row has been unticked THEN the details should move to the hidden row AND it should stay ticked', async () => {
+    await settingsUtils.navigateToApplicationsSection();
+    let applicationsPage = new ApplicationsPage();
+    let applicationDetails = new ApplicationDetails();
+    await applicationsPage.waitForApplicationsListLoaded();
+    // 1. Tick one row: the details show it.
+    await applicationsPage.clickOnCheckboxByKey(MY_FIRST_APP.key);
+    await applicationDetails.waitForTitle(MY_FIRST_APP.displayName);
+    // 2. Narrow the list to another row: the ticked row is hidden, and the details stay on it.
+    await applicationsPage.searchByText(SIMPLE_SITE.key);
+    await applicationsPage.waitForApplicationDisplayNames([SIMPLE_SITE.displayName]);
+    assert.equal(await applicationDetails.getTitle(), MY_FIRST_APP.displayName);
+    // 3. Tick the listed row: it is the row ticked last, so the details move to it.
+    await applicationsPage.clickOnCheckboxByKey(SIMPLE_SITE.key);
+    await applicationDetails.waitForTitle(SIMPLE_SITE.displayName);
+    // 4. Untick it: the row ticked last is the hidden one again, and the details move back to it.
+    await applicationsPage.clickOnCheckboxByKey(SIMPLE_SITE.key);
+    await applicationDetails.waitForTitle(MY_FIRST_APP.displayName);
+    await settingsUtils.saveScreenshot('grid_details_on_hidden_tick');
+    assert.ok(
+      await applicationsPage.isSelectAllCheckboxIndeterminate(),
+      "'Select all' should be indeterminate while only the hidden row is ticked",
+    );
+    // 5. Clear the filter: the hidden row is listed again, still ticked.
+    await applicationsPage.clickOnClearFilterButton();
+    await applicationsPage.waitForRowDisplayed(MY_FIRST_APP.key);
+    await applicationsPage.waitForRowChecked(MY_FIRST_APP.key);
+    assert.ok(
+      !(await applicationsPage.isRowChecked(SIMPLE_SITE.key)),
+      'The unticked row should not be checked',
+    );
+  });
+
   // Stop and Start act on every selected row they can: Stop on the started ones, Start on the
   // stopped ones. The applications are started again at the end, so they are left as found - and
   // by `after` whatever happens in between.

@@ -7,7 +7,7 @@ import type { SelectionStore } from '../../shared/selection';
 import {
   type BrowseListStatus,
   type BrowseRow,
-  visibleSelection,
+  selectedItems,
   shownRowKey,
 } from '../browse-list/browse-list';
 import type { ActionContext } from '../browse-toolbar/actions';
@@ -24,6 +24,10 @@ export type BrowseSectionOptions<T extends { key: string }> = {
    */
   openItem: (key: string) => void;
   closeItem: () => void;
+  /**
+   * Every item that exists, not a query's result: a tick whose key is absent is dropped on load. A
+   * section that narrows on the server passes its page, so there a hidden row still loses its tick.
+   */
   items: readonly T[];
   status: BrowseListStatus;
   /** The section's own stores, from `pages/<section>/model/`. */
@@ -94,9 +98,7 @@ export function useBrowseSection<T extends { key: string }>({
     // ? The stores outlive the page, so the cleanup only has to run when it unmounts.
   }, []);
 
-  const rows = [...(leadingRows ?? []), ...visible.map(toRow)];
-
-  // ! An item that is gone loses its tick here; a row the query hides keeps it. Only once loaded:
+  // ! A tick absent from `items` is dropped here; one `visible` leaves out stays. Only once loaded:
   // ! a load in flight or failed has no items.
   useEffect(() => {
     if (status !== 'ready') {
@@ -105,8 +107,8 @@ export function useBrowseSection<T extends { key: string }>({
 
     selection.retain(items.map(({ key }) => key));
 
-    // The item on show is gone: the details move to the last visible tick.
-    const shown = shownRowKey(visibleSelection(rows, selectedKeys), undefined);
+    // The item on show is gone: the details move to the row ticked last, hidden or not.
+    const shown = shownRowKey(selection.$selected.get(), undefined);
     if (
       activeKey !== undefined &&
       shown !== undefined &&
@@ -114,10 +116,11 @@ export function useBrowseSection<T extends { key: string }>({
     ) {
       openItem(shown);
     }
+    // ? Keyed on the load alone: a move of the active row is no reason to prune again.
   }, [items, status, selection]);
 
   return {
-    rows,
+    rows: [...(leadingRows ?? []), ...visible.map(toRow)],
     itemAt: (key) => items.find((item) => item.key === key),
     status,
     activeKey,
@@ -126,7 +129,7 @@ export function useBrowseSection<T extends { key: string }>({
     context: {
       // ! Every tick, hidden ones too: a query hides rows without narrowing what an action
       // ! reaches. Content Studio acts on its whole selection the same way.
-      selected: items.filter(({ key }) => selectedKeys.has(key)),
+      selected: selectedItems(items, visible, selectedKeys),
       active: items.find(({ key }) => key === activeKey),
     },
     onQueryChange: filter.set,
@@ -135,8 +138,7 @@ export function useBrowseSection<T extends { key: string }>({
 
       // The details column follows the selection: it stays on a row that is ticked, and moves to
       // the row ticked last when it is not. Ticking therefore never leaves it on a row from before.
-      // ? Visible ticks only, or unticking the last visible row would open a hidden one.
-      const shown = shownRowKey(visibleSelection(rows, keys), activeKey);
+      const shown = shownRowKey(keys, activeKey);
       if (shown !== undefined && shown !== activeKey) {
         openItem(shown);
       }

@@ -6,12 +6,12 @@ import {
   type BrowseListStatus,
   type BrowseRow,
   contextMenuTarget,
-  visibleSelection,
   mergedSelection,
   rowClickTarget,
   rowInteractions,
   type RowTarget,
   toggledSelection,
+  visibleSelection,
 } from './browse-list';
 import { BrowseListMessage } from './BrowseListMessage';
 import { BrowseListRow } from './BrowseListRow';

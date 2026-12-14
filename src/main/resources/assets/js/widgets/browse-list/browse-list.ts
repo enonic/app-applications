@@ -97,6 +97,18 @@ export function mergedSelection(
   return new Set([...kept, ...reported]);
 }
 
+/** The ticked items an action reaches: the visible ones in list order, then the hidden ones. */
+export function selectedItems<T extends { key: string }>(
+  items: readonly T[],
+  visible: readonly T[],
+  selectedKeys: ReadonlySet<string>,
+): T[] {
+  const visibleKeys = new Set(visible.map(({ key }) => key));
+  const hidden = items.filter(({ key }) => !visibleKeys.has(key));
+
+  return [...visible, ...hidden].filter(({ key }) => selectedKeys.has(key));
+}
+
 export type RowTarget = {
   /** Drop the ticks. */
   clearSelection: boolean;

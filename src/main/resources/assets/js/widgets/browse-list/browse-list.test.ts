@@ -3,15 +3,16 @@ import { describe, expect, it } from 'vitest';
 import {
   type BrowseRow,
   contextMenuTarget,
-  visibleSelection,
   mergedSelection,
   rowClickTarget,
   rowInteractions,
-  shownRowKey,
   selectableKeys,
   selectAllState,
   selectAllTarget,
+  selectedItems,
+  shownRowKey,
   toggledSelection,
+  visibleSelection,
 } from './browse-list';
 
 function row(key: string, disabled = false): BrowseRow {
@@ -173,6 +174,36 @@ describe('mergedSelection', () => {
       'b',
       'a',
     ]);
+  });
+});
+
+describe('selectedItems', () => {
+  const items = [{ key: 'a' }, { key: 'b' }, { key: 'c' }, { key: 'd' }];
+  const keysOf = (selected: readonly { key: string }[]): string[] => selected.map(({ key }) => key);
+
+  it('follows the order of the list rather than of the items', () => {
+    const visible = [...items].reverse();
+
+    expect(keysOf(selectedItems(items, visible, new Set(['a', 'c'])))).toEqual(['c', 'a']);
+  });
+
+  it('puts the hidden ticks after the visible ones, in item order', () => {
+    const visible = [{ key: 'c' }, { key: 'a' }];
+
+    expect(keysOf(selectedItems(items, visible, new Set(['a', 'b', 'c', 'd'])))).toEqual([
+      'c',
+      'a',
+      'b',
+      'd',
+    ]);
+  });
+
+  it('reaches the ticks when none of them is visible', () => {
+    expect(keysOf(selectedItems(items, [{ key: 'c' }], new Set(['a', 'b'])))).toEqual(['a', 'b']);
+  });
+
+  it('leaves out a tick that has no item', () => {
+    expect(selectedItems(items, items, new Set(['gone']))).toEqual([]);
   });
 });
 

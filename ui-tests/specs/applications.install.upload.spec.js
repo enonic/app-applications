@@ -150,15 +150,22 @@ describe("applications.install.upload.spec - the 'Upload' tab of the 'Install ap
     await applicationsPage.waitForStopButtonEnabled();
   });
 
-  it("GIVEN 'Test Selenium App' row has been clicked WHEN 'Uninstall' in the toolbar has been clicked and confirmed THEN the toast should say so AND the row should be gone", async () => {
+  // https://github.com/enonic/app-applications/issues/2501
+  // Ticked rather than clicked: an application that is uninstalled loses its tick, so 'Select all'
+  // ends unchecked - a tick left on a row that is gone would keep it indeterminate.
+  it("GIVEN 'Test Selenium App' has been ticked WHEN 'Uninstall' in the toolbar has been clicked and confirmed THEN the toast should say so AND the row should be gone AND 'Select all' should be unchecked", async () => {
     await settingsUtils.navigateToApplicationsSection();
     let applicationsPage = new ApplicationsPage();
     let applicationDetails = new ApplicationDetails();
     let uninstallAppDialog = new UninstallAppDialog();
-    // 1. Click on the row: the details open, Uninstall is enabled.
-    await applicationsPage.clickOnRowByKey(APP.key);
+    // 1. Tick the row: the details open, Uninstall is enabled, and 'Select all' is indeterminate.
+    await applicationsPage.clickOnCheckboxByKey(APP.key);
     await applicationDetails.waitForTitle(APP.displayName);
     await applicationsPage.waitForUninstallButtonEnabled();
+    assert.ok(
+      await applicationsPage.isSelectAllCheckboxIndeterminate(),
+      "'Select all' should be indeterminate while one row is ticked",
+    );
     // 2. Click on 'Uninstall': the confirmation names the application; confirm it.
     await applicationsPage.clickOnUninstallButton();
     await uninstallAppDialog.waitForDialogOpened();
@@ -172,6 +179,12 @@ describe("applications.install.upload.spec - the 'Upload' tab of the 'Install ap
       appConst.applicationUninstalledMessage(APP.displayName),
     );
     await applicationsPage.waitForRowNotDisplayed(APP.key, appConst.TIMEOUT.LONG);
+    // 4. The tick went with the row: nothing is ticked, so 'Select all' reads as unchecked.
+    await applicationsPage.waitForAttributeValue(
+      applicationsPage.selectAllCheckbox,
+      'aria-checked',
+      'false',
+    );
   });
 
   // Leaves the XP as it was found: the application is uninstalled through the section itself

@@ -112,7 +112,6 @@ export function BrowseScreen<T>({
     void action.run(ctx);
   };
 
-  // ? The checkbox's own `checked` is not read: a click on a mixed box unticks, as in Content Studio.
   const handleSelectAllChange = (): void => {
     onSelectionChange(selectAllTarget(rows, selectedKeys));
   };
