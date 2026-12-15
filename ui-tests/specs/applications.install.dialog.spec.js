@@ -70,7 +70,7 @@ describe("applications.install.dialog.spec - the 'Install applications' dialog: 
     await installAppDialog.waitForDialogOpened();
     await installAppDialog.waitForMarketListLoaded(appConst.TIMEOUT.LONG);
     // 1. Type the text: the list narrows to what matches it.
-    await installAppDialog.typeTextInSearchInput(APP.searchText);
+    await installAppDialog.searchByText(APP.searchText);
     await installAppDialog.waitForRowDisplayed(APP.displayName);
     // 2. Open the Vendor field: 'Enonic' counts the one application the text left.
     await installAppDialog.clickOnFilterButton();
@@ -121,6 +121,28 @@ describe("applications.install.dialog.spec - the 'Install applications' dialog: 
     await installAppDialog.waitForDialogClosed();
   });
 
+  it("GIVEN 'Install applications' dialog is opened WHEN 'chuck' has been typed without Enter THEN only 'Chuck Norris' should be listed AND no tag should be added AND once the text has been deleted the whole catalogue should be back", async () => {
+    await settingsUtils.navigateToApplicationsSection();
+    let applicationsPage = new ApplicationsPage();
+    let installAppDialog = new InstallAppDialog();
+    await applicationsPage.clickOnInstallButton();
+    await installAppDialog.waitForDialogOpened();
+    await installAppDialog.waitForMarketListLoaded(appConst.TIMEOUT.LONG);
+    const listed = (await installAppDialog.getMarketAppDisplayNames()).length;
+    // 1. Type the text and wait: the list narrows while the text stays in the input.
+    await installAppDialog.typeTextInSearchInput(APP.searchText);
+    await installAppDialog.waitForMarketAppDisplayNames([APP.displayName]);
+    await settingsUtils.saveScreenshot('install_app_dialog_auto_search');
+    assert.deepEqual(await installAppDialog.getFilterTerms(), [], 'No tag should be added');
+    assert.equal(await installAppDialog.getTextInSearchInput(), APP.searchText);
+    // 2. Delete the text: the whole catalogue is back.
+    await installAppDialog.clearSearchInput();
+    await installAppDialog.waitForMarketAppCount(listed);
+    await installAppDialog.closeFilterPopup();
+    await installAppDialog.clickOnCloseButton();
+    await installAppDialog.waitForDialogClosed();
+  });
+
   // The version of a market row links to the application's page on Enonic Market, in a new tab.
   // Verifies Install Application dialog: app name links lead to 404
   // https://github.com/enonic/app-applications/issues/2199
@@ -132,7 +154,7 @@ describe("applications.install.dialog.spec - the 'Install applications' dialog: 
     await installAppDialog.waitForDialogOpened();
     await installAppDialog.waitForMarketListLoaded(appConst.TIMEOUT.LONG);
     // 1. Narrow the list to the one application; its version is a link to the market.
-    await installAppDialog.typeTextInSearchInput(APP.searchText);
+    await installAppDialog.searchByText(APP.searchText);
     await installAppDialog.waitForRowDisplayed(APP.displayName);
     const pageUrl = await installAppDialog.getMarketAppPageUrl(APP.displayName);
     assert.ok(
@@ -166,7 +188,7 @@ describe("applications.install.dialog.spec - the 'Install applications' dialog: 
     await applicationsPage.clickOnInstallButton();
     await installAppDialog.waitForDialogOpened();
     await installAppDialog.waitForMarketListLoaded(appConst.TIMEOUT.LONG);
-    await installAppDialog.typeTextInSearchInput(APP.searchText);
+    await installAppDialog.searchByText(APP.searchText);
     await installAppDialog.filterByFieldValue(
       appConst.INSTALL_DIALOG.FILTER_FIELD.VENDOR,
       APP.vendor,
@@ -222,7 +244,7 @@ describe("applications.install.dialog.spec - the 'Install applications' dialog: 
     await applicationsPage.clickOnInstallButton();
     await installAppDialog.waitForDialogOpened();
     await installAppDialog.waitForMarketListLoaded(appConst.TIMEOUT.LONG);
-    await installAppDialog.typeTextInSearchInput(APP.searchText);
+    await installAppDialog.searchByText(APP.searchText);
     // 1. The row remembers the install across a reopen: 'Installed', no button.
     await installAppDialog.waitForMarketAppAction(
       APP.displayName,

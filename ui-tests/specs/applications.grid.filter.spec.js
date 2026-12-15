@@ -53,6 +53,22 @@ describe("applications.grid.filter.spec - narrowing the grid: by the free text o
       });
   });
 
+  it("WHEN the key of 'Test ADFS ID Provider' has been typed in the filter without Enter THEN only that application should be listed AND no tag should be added AND once the text has been deleted the whole list should be back", async () => {
+    await settingsUtils.navigateToApplicationsSection();
+    let applicationsPage = new ApplicationsPage();
+    await applicationsPage.waitForApplicationsListLoaded();
+    const listed = (await applicationsPage.getApplicationDisplayNames()).length;
+    // 1. Type the key and wait: the list narrows to the one application while the text stays in the input.
+    await applicationsPage.typeTextInSearchInput(ADFS_ID_PROVIDER.key);
+    await applicationsPage.waitForApplicationDisplayNames([ADFS_ID_PROVIDER.displayName]);
+    await settingsUtils.saveScreenshot('grid_filter_auto_search');
+    assert.deepEqual(await applicationsPage.getFilterTerms(), [], 'No tag should be added');
+    assert.equal(await applicationsPage.getTextInSearchInput(), ADFS_ID_PROVIDER.key);
+    // 2. Delete the text: the whole list is back.
+    await applicationsPage.clearSearchInput();
+    await applicationsPage.waitForRowCount(listed);
+  });
+
   it("WHEN the description shared by two test applications has been typed in the filter THEN the two should be listed AND 'Upgrade available: No' should count them AND picked it should keep the two listed", async () => {
     await settingsUtils.navigateToApplicationsSection();
     let applicationsPage = new ApplicationsPage();

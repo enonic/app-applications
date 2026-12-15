@@ -139,6 +139,7 @@ export function InstallApplicationsDialogContent({
                 value={query}
                 onChange={setQuery}
                 placeholder={filterPlaceholder}
+                autoSearch
               />
 
               <Dialog.Body className="-me-5 pe-5 md:-me-7.5 md:pe-7.5">
