@@ -40,6 +40,7 @@ const CSS = {
   filterValueOptions:
     "[data-component='Combobox.Popup'] [data-component='Listbox.Item'][data-value^='value:']",
   filterValueOptionCount: 'span.tabular-nums',
+  filterPopupButtons: "[data-component='Combobox.Popup'] button",
   // The market list: a `ul` of rows once loaded, a `div[aria-busy]` of skeletons while loading, a
   // `p` when nothing matches, a `div` with 'Try again' when the market is empty or unreachable.
   list: `${DIALOG} ul[data-component='MarketApplicationList']`,
@@ -311,8 +312,9 @@ class InstallAppDialog extends SectionPage {
     return value.count;
   }
 
-  // Clicks the value in the open dropdown: the term is added as a tag, the list is narrowed and the
-  // dropdown closes.
+  // Ticks the value in the open dropdown and applies it: the term is added as a tag, the list is
+  // narrowed and the dropdown closes. A field takes several values, so a click only ticks one, and
+  // nothing narrows until 'Apply' is clicked.
   async clickOnFilterValue(label) {
     try {
       await this.waitForElementDisplayed(this.css.filterPopup);
@@ -321,6 +323,7 @@ class InstallAppDialog extends SectionPage {
         const text = await option.getText();
         if (text.replace(/\(\d+\)\s*$/, '').trim() === label) {
           await option.click();
+          await this.clickOnFilterApplyButton();
           return await this.waitForFilterPopupClosed();
         }
       }
@@ -334,6 +337,18 @@ class InstallAppDialog extends SectionPage {
     }
   }
 
+  // Clicks 'Apply' under the values: the ticked values become the field's terms.
+  async clickOnFilterApplyButton() {
+    const buttons = await this.findElements(this.css.filterPopupButtons);
+    for (const button of buttons) {
+      if ((await button.getText()).trim() === 'Apply') {
+        await button.waitForEnabled();
+        return await button.click();
+      }
+    }
+    throw new Error(`'Apply' was not found in the filter dropdown`);
+  }
+
   // Opens the dropdown, picks the field, then the value: one term added.
   async filterByFieldValue(field, value) {
     await this.clickOnFilterButton();
@@ -343,14 +358,24 @@ class InstallAppDialog extends SectionPage {
 
   // The terms in force as [{ field, value }], in the order they were added: the tag's prefix without
   // its colon ('Vendor') and its label ('Enonic'); `field` is undefined for a free-text term.
+  // A tag as { field, value }. The label of a field's tag holds its prefix too, so the prefix is
+  // taken off the start of the label's text.
+  async readFilterTag(tag) {
+    const label = (await tag.$(this.css.filterTagLabel).getText()).trim();
+    const prefixes = await tag.$$(this.css.filterTagPrefix);
+    if (prefixes.length === 0) {
+      return { field: undefined, value: label };
+    }
+    const prefix = (await prefixes[0].getText()).trim();
+    const value = label.startsWith(prefix) ? label.slice(prefix.length).trim() : label;
+    return { field: prefix.replace(/:\s*$/, ''), value };
+  }
+
   async getFilterTerms() {
     const tags = await this.getDisplayedElements(this.css.filterTags);
     const terms = [];
     for (const tag of tags) {
-      const prefixes = await tag.$$(this.css.filterTagPrefix);
-      const field =
-        prefixes.length === 0 ? undefined : (await prefixes[0].getText()).replace(/:\s*$/, '');
-      terms.push({ field, value: await tag.$(this.css.filterTagLabel).getText() });
+      terms.push(await this.readFilterTag(tag));
     }
     return terms;
   }
@@ -378,11 +403,8 @@ class InstallAppDialog extends SectionPage {
     try {
       const tags = await this.getDisplayedElements(this.css.filterTags);
       for (const tag of tags) {
-        const prefixes = await tag.$$(this.css.filterTagPrefix);
-        const tagField =
-          prefixes.length === 0 ? undefined : (await prefixes[0].getText()).replace(/:\s*$/, '');
-        const tagValue = await tag.$(this.css.filterTagLabel).getText();
-        if (tagField === field && tagValue === value) {
+        const term = await this.readFilterTag(tag);
+        if (term.field === field && term.value === value) {
           await tag.$(this.css.filterTagRemove).click();
           return await this.getBrowser().waitUntil(
             async () =>
