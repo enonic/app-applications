@@ -766,6 +766,11 @@ class BrowsePage extends SectionPage {
     try {
       await this.getBrowser().waitUntil(
         async () => {
+          // ! Count the rows before reading them. A row that the filter removes while it is read
+          // ! is fetched again by its index, and WebdriverIO waits its whole waitforTimeout for it.
+          if ((await this.findElements(this.css.rows)).length !== expected.length) {
+            return false;
+          }
           names = await this.getRowDisplayNames();
           return names.length === expected.length && names.every((name, i) => name === expected[i]);
         },
@@ -780,10 +785,25 @@ class BrowsePage extends SectionPage {
     }
   }
 
+  async waitForRowCount(count, ms = appConst.TIMEOUT.MEDIUM) {
+    try {
+      await this.getBrowser().waitUntil(
+        async () => (await this.findElements(this.css.rows)).length === count,
+        { timeout: ms, timeoutMsg: `the list should hold ${count} rows` },
+      );
+    } catch (err) {
+      await this.handleError(
+        `${this.pageName} - the list should hold ${count} rows`,
+        'err_browse_rows',
+        err,
+      );
+    }
+  }
+
   async waitForRowCountGreaterThan(count, ms = appConst.TIMEOUT.MEDIUM) {
     try {
       await this.getBrowser().waitUntil(
-        async () => (await this.getRowDisplayNames()).length > count,
+        async () => (await this.findElements(this.css.rows)).length > count,
         { timeout: ms, timeoutMsg: `the list should hold more than ${count} rows` },
       );
     } catch (err) {

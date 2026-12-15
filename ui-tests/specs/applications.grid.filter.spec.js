@@ -66,12 +66,7 @@ describe("applications.grid.filter.spec - narrowing the grid: by the free text o
     assert.equal(await applicationsPage.getTextInSearchInput(), ADFS_ID_PROVIDER.key);
     // 2. Delete the text: the whole list is back.
     await applicationsPage.clearSearchInput();
-    await applicationsPage
-      .getBrowser()
-      .waitUntil(
-        async () => (await applicationsPage.getApplicationDisplayNames()).length === listed,
-        { timeout: appConst.TIMEOUT.MEDIUM, timeoutMsg: 'The whole list should be back' },
-      );
+    await applicationsPage.waitForRowCount(listed);
   });
 
   it("WHEN the description shared by two test applications has been typed in the filter THEN the two should be listed AND 'Upgrade available: No' should count them AND picked it should keep the two listed", async () => {

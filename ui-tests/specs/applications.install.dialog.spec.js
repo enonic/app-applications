@@ -137,12 +137,7 @@ describe("applications.install.dialog.spec - the 'Install applications' dialog: 
     assert.equal(await installAppDialog.getTextInSearchInput(), APP.searchText);
     // 2. Delete the text: the whole catalogue is back.
     await installAppDialog.clearSearchInput();
-    await installAppDialog
-      .getBrowser()
-      .waitUntil(
-        async () => (await installAppDialog.getMarketAppDisplayNames()).length === listed,
-        { timeout: appConst.TIMEOUT.MEDIUM, timeoutMsg: 'The whole catalogue should be back' },
-      );
+    await installAppDialog.waitForMarketAppCount(listed);
     await installAppDialog.closeFilterPopup();
     await installAppDialog.clickOnCloseButton();
     await installAppDialog.waitForDialogClosed();
