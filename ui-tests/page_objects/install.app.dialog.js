@@ -358,14 +358,24 @@ class InstallAppDialog extends SectionPage {
 
   // The terms in force as [{ field, value }], in the order they were added: the tag's prefix without
   // its colon ('Vendor') and its label ('Enonic'); `field` is undefined for a free-text term.
+  // A tag as { field, value }. The label of a field's tag holds its prefix too, so the prefix is
+  // taken off the start of the label's text.
+  async readFilterTag(tag) {
+    const label = (await tag.$(this.css.filterTagLabel).getText()).trim();
+    const prefixes = await tag.$$(this.css.filterTagPrefix);
+    if (prefixes.length === 0) {
+      return { field: undefined, value: label };
+    }
+    const prefix = (await prefixes[0].getText()).trim();
+    const value = label.startsWith(prefix) ? label.slice(prefix.length).trim() : label;
+    return { field: prefix.replace(/:\s*$/, ''), value };
+  }
+
   async getFilterTerms() {
     const tags = await this.getDisplayedElements(this.css.filterTags);
     const terms = [];
     for (const tag of tags) {
-      const prefixes = await tag.$$(this.css.filterTagPrefix);
-      const field =
-        prefixes.length === 0 ? undefined : (await prefixes[0].getText()).replace(/:\s*$/, '');
-      terms.push({ field, value: await tag.$(this.css.filterTagLabel).getText() });
+      terms.push(await this.readFilterTag(tag));
     }
     return terms;
   }
@@ -393,11 +403,8 @@ class InstallAppDialog extends SectionPage {
     try {
       const tags = await this.getDisplayedElements(this.css.filterTags);
       for (const tag of tags) {
-        const prefixes = await tag.$$(this.css.filterTagPrefix);
-        const tagField =
-          prefixes.length === 0 ? undefined : (await prefixes[0].getText()).replace(/:\s*$/, '');
-        const tagValue = await tag.$(this.css.filterTagLabel).getText();
-        if (tagField === field && tagValue === value) {
+        const term = await this.readFilterTag(tag);
+        if (term.field === field && term.value === value) {
           await tag.$(this.css.filterTagRemove).click();
           return await this.getBrowser().waitUntil(
             async () =>
