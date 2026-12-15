@@ -43,6 +43,7 @@ function buildCss(pageComponent) {
     filterValueOptions:
       "[data-component='Combobox.Popup'] [data-component='Listbox.Item'][data-value^='value:']",
     filterValueOptionCount: 'span.tabular-nums',
+    filterPopupButtons: "[data-component='Combobox.Popup'] button",
     // List header (BrowseListHeader)
     listHeader: HEADER,
     selectAllCheckbox: `${HEADER} [data-component='Checkbox'] input`,
@@ -408,8 +409,9 @@ class BrowsePage extends SectionPage {
     return value.count;
   }
 
-  // Clicks the value in the open dropdown: the term is added as a tag, the list is narrowed and the
-  // dropdown closes.
+  // Ticks the value in the open dropdown and applies it: the term is added as a tag, the list is
+  // narrowed and the dropdown closes. A field takes several values, so a click only ticks one, and
+  // nothing narrows until 'Apply' is clicked.
   async clickOnFilterValue(label) {
     try {
       await this.waitForElementDisplayed(this.css.filterPopup);
@@ -418,6 +420,7 @@ class BrowsePage extends SectionPage {
         const text = await option.getText();
         if (text.replace(/\(\d+\)\s*$/, '').trim() === label) {
           await option.click();
+          await this.clickOnFilterApplyButton();
           return await this.waitForFilterPopupClosed();
         }
       }
@@ -429,6 +432,18 @@ class BrowsePage extends SectionPage {
         err,
       );
     }
+  }
+
+  // Clicks 'Apply' under the values: the ticked values become the field's terms.
+  async clickOnFilterApplyButton() {
+    const buttons = await this.findElements(this.css.filterPopupButtons);
+    for (const button of buttons) {
+      if ((await button.getText()).trim() === 'Apply') {
+        await button.waitForEnabled();
+        return await button.click();
+      }
+    }
+    throw new Error(`'Apply' was not found in the filter dropdown`);
   }
 
   // Opens the dropdown, picks the field, then the value: one term added.
