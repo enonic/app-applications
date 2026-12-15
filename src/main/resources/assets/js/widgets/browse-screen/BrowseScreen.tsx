@@ -130,6 +130,7 @@ export function BrowseScreen<T>({
             value={query}
             onChange={onQueryChange}
             placeholder={filterPlaceholder}
+            autoSearch
           />
 
           <BrowseListHeader
