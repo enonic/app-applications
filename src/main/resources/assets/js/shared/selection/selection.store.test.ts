@@ -47,6 +47,25 @@ describe('createSelectionStore', () => {
     expect([...selection.$selected.get()]).toEqual(['b', 'c']);
   });
 
+  it('retains the given keys only, in tick order', () => {
+    const selection = createSelectionStore();
+    selection.replace(['c', 'a', 'b']);
+
+    selection.retain(['a', 'c', 'z']);
+
+    expect([...selection.$selected.get()]).toEqual(['c', 'a']);
+  });
+
+  it('keeps the same set instance when every key is retained', () => {
+    const selection = createSelectionStore();
+    selection.replace(['a', 'b']);
+
+    const before = selection.$selected.get();
+    selection.retain(['a', 'b', 'c']);
+
+    expect(selection.$selected.get()).toBe(before);
+  });
+
   it('drops every key on clear', () => {
     const selection = createSelectionStore();
     selection.replace(['a', 'b']);

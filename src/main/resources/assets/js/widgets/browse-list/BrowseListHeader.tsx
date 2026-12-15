@@ -8,7 +8,7 @@ import { InertHeaderControl } from './InertHeaderControl';
 export type BrowseListHeaderProps = {
   allSelected?: boolean | 'indeterminate';
   /** Absent leaves the header without a select-all. */
-  onSelectAllChange?: (checked: boolean) => void;
+  onSelectAllChange?: () => void;
   onRefresh: () => void;
   /** Section-specific control. Undefined renders the button inert. */
   sort?: ReactNode;
@@ -38,7 +38,7 @@ export function BrowseListHeader({
         <Checkbox
           checked={allSelected ?? false}
           label={selectAllLabel}
-          onCheckedChange={(checked) => onSelectAllChange(checked === true)}
+          onCheckedChange={() => onSelectAllChange()}
           // ? Checkbox exposes no hook for its label text, so the padding is aimed at the text
           // ? span from the label class: the box itself must not move.
           // ! my-0 drops the label's own 3px margins, or the block outgrows the h-10 buttons.

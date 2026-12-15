@@ -6,10 +6,12 @@ import {
   type BrowseListStatus,
   type BrowseRow,
   contextMenuTarget,
+  mergedSelection,
   rowClickTarget,
   rowInteractions,
   type RowTarget,
   toggledSelection,
+  visibleSelection,
 } from './browse-list';
 import { BrowseListMessage } from './BrowseListMessage';
 import { BrowseListRow } from './BrowseListRow';
@@ -85,6 +87,12 @@ export function BrowseList({
   }
 
   const interactionOf = rowInteractions(rows, selectable);
+  const visibleKeys = visibleSelection(rows, selectedKeys);
+
+  // `TreeList` reports the visible ticks only; the hidden ones are added back.
+  const handleVisibleSelectionChange = (reported: ReadonlySet<string>): void => {
+    onSelectionChange(mergedSelection(rows, selectedKeys, reported));
+  };
 
   const handleSelectedChange = (key: string, checked: boolean): void => {
     // Which row the details column ends up on is `shownRowKey`, applied wherever a selection
@@ -143,13 +151,13 @@ export function BrowseList({
 
   return (
     <div data-component={componentName} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      {/* ! `selection` is the real ticks only; the active row without ticks is painted by `BrowseListRow`. */}
+      {/* ! `selection` is the visible ticks only; the active row without ticks is painted by `BrowseListRow`. */}
       <TreeList
         aria-label={listLabel}
         className="flex flex-col gap-y-1.5"
         selectionMode={selectable ? 'multiple' : 'none'}
-        selection={selectedKeys}
-        onSelectionChange={onSelectionChange}
+        selection={visibleKeys}
+        onSelectionChange={handleVisibleSelectionChange}
         active={cursorKey}
         onActiveChange={handleCursorChange}
         onActivate={onRowActivate}
