@@ -4,6 +4,7 @@ import { useStore } from '@nanostores/preact';
 import { useHostFrame } from '../../../shared/host';
 import { useI18n } from '../../../shared/i18n';
 import { runUninstall } from '../model/uninstall-applications';
+import { uninstallExpectation, uninstallTargetLabel } from '../model/uninstall-confirmation';
 import { $uninstallTargets, closeUninstallDialog } from '../model/uninstall-dialog.store';
 
 export type UninstallApplicationsDialogProps = {
@@ -15,7 +16,8 @@ const UNINSTALL_APPLICATIONS_DIALOG_NAME = 'UninstallApplicationsDialog';
 /**
  * Confirms an uninstall before it happens, and closes as it starts: the outcome is a toast per
  * application through this mount's frame, so there is nothing for the dialog to wait for. One
- * application is a click away; several have their count typed back first.
+ * application is a click away; several have their count typed back first — and one virtual
+ * application its key, listed beside its name: it exists as nodes only, with no jar to reinstall.
  */
 export function UninstallApplicationsDialog({
   'data-component': componentName = UNINSTALL_APPLICATIONS_DIALOG_NAME,
@@ -41,7 +43,7 @@ export function UninstallApplicationsDialog({
   const deleteTargets: DeleteTarget[] = (targets ?? []).map((application) => ({
     key: application.key,
     name: application.key,
-    label: application.displayName,
+    label: uninstallTargetLabel(application),
   }));
 
   const handleConfirm = (): void => {
@@ -68,7 +70,7 @@ export function UninstallApplicationsDialog({
           title={title}
           question={codeless ? `${question} ${codelessNote}` : question}
           targets={deleteTargets}
-          expected={count > 1 ? count : null}
+          expected={uninstallExpectation(targets ?? [])}
           confirmLabel={confirmLabel}
           onConfirm={handleConfirm}
         />

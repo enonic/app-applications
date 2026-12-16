@@ -7,8 +7,8 @@ Mocha against a real XP with the app deployed, Chrome driven over WebDriver Clas
 
 - `specs/applications.details.panel.spec.js` — the details panel of an application: the empty
   column before a row is clicked, the header and the Details section of a selected test application
-  (badge, state, description, version, last modified, key, vendor, system required), the Schemas
-  section by kind,
+  (badge, state, description, type, version, last modified, key, vendor, system required), the
+  Schemas section by kind,
   the switch to another row, and the state dropdown — opened and dismissed, then used to stop and
   start the application, with the row and the toolbar following.
 - `specs/applications.stop.start.spec.js` — stopping an application from the toolbar, the state menu

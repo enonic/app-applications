@@ -5,7 +5,8 @@
  * (Install, Uninstall, Start, Stop), the filter input, the list header (Select all, Sort by, the
  * 'Show system applications' toggle, Refresh) and the list of applications, one row per application
  * with its icon (a corner badge for a system or a local one), its display name, its description
- * under it and, on the right, the installed version and the state ('Started' / 'Stopped'). The
+ * under it and, on the right, its kind ('System' / 'Local' / 'Global' / 'Virtual'), the installed
+ * version and the state ('Started' / 'Stopped'). The
  * browse screen itself is BrowsePage (browse.page.js); this class names the toolbar buttons, the
  * toggle and what a row shows.
  *
@@ -184,17 +185,23 @@ class ApplicationsPage extends BrowsePage {
 
   // Rows by key (the application key)
 
-  // The installed version shown on the right of the row, e.g. '2.0.0.SNAPSHOT' - or undefined.
-  async getApplicationVersion(key) {
-    const [version] = await this.getRowMetaCells(key);
-    return version;
+  // The kind of the application (appConst.APP_KIND.*) - the first cell of the row.
+  async getApplicationKind(key) {
+    const [kind] = await this.getRowMetaCells(key);
+    return kind;
   }
 
-  // 'Started' / 'Stopped' (appConst.APP_STATE.*) - the last cell of the row; a system application
-  // shows none: its cell is there, empty.
+  // The installed version shown on the right of the row, e.g. '2.0.0.SNAPSHOT' - or undefined for
+  // an application declaring none: its cell reads a dash (appConst.NO_VERSION).
+  async getApplicationVersion(key) {
+    const [, version] = await this.getRowMetaCells(key);
+    return version === appConst.NO_VERSION ? undefined : version;
+  }
+
+  // 'Started' / 'Stopped' / 'Installed' (appConst.APP_STATE.*) - the last cell of the row.
   async getApplicationState(key) {
     const cells = await this.getRowMetaCells(key);
-    return cells.length < 2 || cells[1] === '' ? undefined : cells[1];
+    return cells.length < 3 ? undefined : cells[2];
   }
 
   async waitForApplicationState(key, expected, ms = appConst.TIMEOUT.MEDIUM) {
@@ -247,14 +254,19 @@ class ApplicationsPage extends BrowsePage {
 
   // Rows by display name
 
+  async getApplicationKindByDisplayName(displayName) {
+    const [kind] = await this.getRowMetaCellsByDisplayName(displayName);
+    return kind;
+  }
+
   async getApplicationVersionByDisplayName(displayName) {
-    const [version] = await this.getRowMetaCellsByDisplayName(displayName);
-    return version;
+    const [, version] = await this.getRowMetaCellsByDisplayName(displayName);
+    return version === appConst.NO_VERSION ? undefined : version;
   }
 
   async getApplicationStateByDisplayName(displayName) {
     const cells = await this.getRowMetaCellsByDisplayName(displayName);
-    return cells.length < 2 ? undefined : cells[1];
+    return cells.length < 3 ? undefined : cells[2];
   }
 
   async getApplicationBadgeByDisplayName(displayName) {

@@ -2,7 +2,7 @@ import { isLocalApplication } from '/lib/application';
 import { GraphQLBoolean, GraphQLString, nonNull, type GraphQLType } from '/lib/graphql';
 
 import { generator } from '../schema/generator';
-import { displayNameOf, type ApplicationSource } from './application.source';
+import { type ApplicationSource, displayNameOf, versionOf } from './application.source';
 
 export const ApplicationStateType: GraphQLType = generator.createEnumType({
   name: 'ApplicationState',
@@ -29,6 +29,9 @@ export const ApplicationType: GraphQLType = generator.createObjectType({
     },
     version: {
       type: GraphQLString,
+      description:
+        'The version the application declares. Null where it declares none: XP reports the empty version `0.0.0` for a codeless application created without one.',
+      resolve: (env: { source: ApplicationSource }) => versionOf(env.source),
     },
     state: {
       type: nonNull(ApplicationStateType),

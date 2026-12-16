@@ -35,4 +35,10 @@ describe('ApplicationType flags', () => {
   it('no longer serves the schema flag lib-app renamed', () => {
     expect(fields).not.toHaveProperty('schema');
   });
+
+  it('serves the empty version XP reports for an application declaring none as null', () => {
+    expect(resolve('version', { version: '1.2.0' })).toBe('1.2.0');
+    expect(resolve('version', { version: '0.0.0' })).toBeNull();
+    expect(resolve('version', { version: null })).toBeNull();
+  });
 });

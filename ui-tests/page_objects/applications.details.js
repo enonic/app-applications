@@ -5,9 +5,11 @@
  * the header with the icon (a corner badge for a system or a local application), the display name,
  * a link out to the Enonic Market beside it when the market carries the application, and the state
  * ('Started' / 'Stopped') as a dropdown offering the opposite state - a plain label for an
- * application the section must not stop. Then the sections
+ * application the section must not stop, reading 'Installed' for a codeless one. A codeless
+ * application has a boxed note under the header, 'Schemas and resources only', saying it has no
+ * executable code and start and stop do not apply. Then the sections
  *
- *   Details                   - Info, Version installed, Last modified, Update available (with
+ *   Details                   - Info, Type, Version installed, Last modified, Update available (with
  *                               Update), Key, Vendor (with a link to the vendor site), System required
  *   Schemas                   - Content types, Pages, Parts, Layouts, Mixins, Form fragments, Macros
  *   Tasks                     - Key / Description per task
@@ -34,6 +36,7 @@ const SECTION = Object.freeze({
 
 const FIELD = Object.freeze({
   INFO: 'Info',
+  TYPE: 'Type',
   VERSION_INSTALLED: 'Version installed',
   LAST_MODIFIED: 'Last modified',
   UPDATE_AVAILABLE: 'Update available',
@@ -72,6 +75,8 @@ const STATE_MENU_LABEL = `span${STATE_MENU}`;
 const STATE_MENU_CONTENT = "[data-component='ApplicationStateMenu.Menu'][role='menu']";
 const STATE_MENU_ITEMS = `${STATE_MENU_CONTENT} [role='menuitem']`;
 
+const CODELESS_NOTICE = "[data-component='ApplicationCodelessNotice']";
+
 const IN_HEADER = {
   badge: "span[role='img']",
   marketLink: `a[aria-label='${LINK.MARKET}']`,
@@ -96,6 +101,9 @@ class ApplicationDetails extends DetailsPanel {
     this.css.stateMenuItems = STATE_MENU_ITEMS;
     this.css.headerBadge = `${this.css.header} ${IN_HEADER.badge}`;
     this.css.marketLink = `${this.css.header} ${IN_HEADER.marketLink}`;
+    this.css.codelessNotice = `${this.css.container} ${CODELESS_NOTICE}`;
+    this.css.codelessNoticeTitle = `${this.css.codelessNotice} span.font-semibold`;
+    this.css.codelessNoticeText = `${this.css.codelessNotice} span.font-semibold + span`;
   }
 
   static get SECTION() {
@@ -119,6 +127,22 @@ class ApplicationDetails extends DetailsPanel {
   }
 
   // Header
+
+  // The note under the header, shown for a codeless application alone.
+
+  isCodelessNoticeDisplayed() {
+    return this.isElementDisplayed(this.css.codelessNotice);
+  }
+
+  async getCodelessNoticeTitle() {
+    await this.waitForElementDisplayed(this.css.codelessNoticeTitle);
+    return await this.getText(this.css.codelessNoticeTitle);
+  }
+
+  async getCodelessNoticeText() {
+    await this.waitForElementDisplayed(this.css.codelessNoticeText);
+    return await this.getText(this.css.codelessNoticeText);
+  }
 
   // The aria-label of the corner badge on the icon (appConst.APP_BADGE.*) - or undefined.
   async getHeaderBadge() {
@@ -273,6 +297,11 @@ class ApplicationDetails extends DetailsPanel {
   // The description - or undefined when the application has none.
   getInfo() {
     return this.getFieldValue(SECTION.DETAILS, FIELD.INFO);
+  }
+
+  // The kind of the application (appConst.APP_KIND.*): every application has one.
+  getType() {
+    return this.getFieldValue(SECTION.DETAILS, FIELD.TYPE);
   }
 
   // The installed version, e.g. '2.0.0.SNAPSHOT'

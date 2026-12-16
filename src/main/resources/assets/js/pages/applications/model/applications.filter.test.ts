@@ -19,6 +19,7 @@ function application(
   description?: string,
   system = false,
   state: ApplicationState = 'STARTED',
+  codeless = false,
 ): Application {
   return {
     key,
@@ -28,13 +29,15 @@ function application(
     state,
     system,
     local: false,
-    codeless: false,
+    codeless,
   };
 }
 
 const booster = application('com.enonic.app.booster', 'Booster', 'Caches rendered pages');
 const fathom = application('com.enonic.app.fathom', 'Fathom', undefined, false, 'STOPPED');
 const systemApp = application('com.enonic.xp.app.system', 'System', undefined, true);
+// Reported started by XP, as every codeless application is, but shown as installed.
+const schema = application('com.enonic.app.schema', 'Schema', undefined, false, 'STARTED', true);
 const applications = [booster, fathom];
 const all = [booster, systemApp, fathom];
 
@@ -42,6 +45,7 @@ const LABELS = {
   state: 'State',
   started: 'Started',
   stopped: 'Stopped',
+  installed: 'Installed',
   upgrade: 'Upgrade available',
   yes: 'Yes',
   no: 'No',
@@ -120,6 +124,19 @@ describe('filterApplications', () => {
     ).toEqual(all);
   });
 
+  // The filter follows what the rows say, so a codeless application answers to Installed alone.
+  it('narrows by the state the rows show, which is installed for a codeless application', () => {
+    const withSchema = [...all, schema];
+
+    expect(filterApplications(withSchema, [fieldTerm(STATE_FIELD, 'STARTED')], new Set())).toEqual([
+      booster,
+      systemApp,
+    ]);
+    expect(
+      filterApplications(withSchema, [fieldTerm(STATE_FIELD, 'INSTALLED')], new Set()),
+    ).toEqual([schema]);
+  });
+
   it('narrows by whether the market has a newer version', () => {
     const upgradable = new Set([booster.key]);
 
@@ -155,16 +172,33 @@ describe('applicationFields', () => {
 
   it('counts every field over the applications it is given', () => {
     expect(counts(EMPTY_FILTER, new Set([booster.key]))).toEqual({
-      [STATE_FIELD]: { STARTED: 2, STOPPED: 1 },
+      [STATE_FIELD]: { STARTED: 2, STOPPED: 1, INSTALLED: 0 },
       [UPGRADE_FIELD]: { [YES]: 1, [NO]: 2 },
     });
+  });
+
+  it('counts a codeless application as installed rather than started', () => {
+    const fields = applicationFields(
+      [...all, schema],
+      EMPTY_FILTER,
+      new Set(),
+      { status: 'ready' },
+      LABELS,
+    );
+    const state = fields.find(({ id }) => id === STATE_FIELD);
+
+    expect(state?.values.map(({ id, label, count }) => [id, label, count])).toEqual([
+      ['STARTED', 'Started', 2],
+      ['STOPPED', 'Stopped', 1],
+      ['INSTALLED', 'Installed', 1],
+    ]);
   });
 
   it('counts each field over what the other fields leave, never over its own terms', () => {
     const query = [fieldTerm(UPGRADE_FIELD, NO), fieldTerm(STATE_FIELD, 'STOPPED')];
 
     expect(counts(query)).toEqual({
-      [STATE_FIELD]: { STARTED: 2, STOPPED: 1 },
+      [STATE_FIELD]: { STARTED: 2, STOPPED: 1, INSTALLED: 0 },
       [UPGRADE_FIELD]: { [YES]: 0, [NO]: 1 },
     });
   });

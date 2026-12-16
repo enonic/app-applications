@@ -66,10 +66,22 @@ module.exports = Object.freeze({
   APP_STATE: {
     STARTED: 'Started',
     STOPPED: 'Stopped',
+    // A codeless application: nothing runs, so it is neither started nor stopped.
+    INSTALLED: 'Installed',
   },
+  // What the version cell of a row shows for an application declaring no version.
+  NO_VERSION: '\u2014',
   APP_BADGE: {
     SYSTEM: 'System application',
     LOCAL: 'Local application',
+  },
+  // The first cell on the right of a row and the 'Type' field of the details
+  // (phrases: applications.kind.*).
+  APP_KIND: {
+    SYSTEM: 'System',
+    LOCAL: 'Local',
+    GLOBAL: 'Global',
+    VIRTUAL: 'Virtual',
   },
   LIST_MESSAGE: {
     EMPTY: 'No applications',
