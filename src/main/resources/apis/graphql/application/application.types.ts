@@ -45,9 +45,16 @@ export const ApplicationType: GraphQLType = generator.createObjectType({
       resolve: (env: { source: ApplicationSource }) =>
         isLocalApplication({ application: env.source.key }),
     },
+    codeless: {
+      type: nonNull(GraphQLBoolean),
+      description:
+        'True for an application that owns its schema without shipping any code. It is always started, and XP refuses to start or stop it; it uninstalls, or installs over, with `force` only.',
+      resolve: (env: { source: ApplicationSource }) => env.source.codeless === true,
+    },
     modifiedTime: {
       type: GraphQLString,
-      description: 'Closest thing XP records to an install date.',
+      description:
+        "When the application was last installed or created, or its schema, descriptor or icon last changed through XP's Schema and App libraries, whichever is later.",
     },
     systemVersion: {
       type: GraphQLString,

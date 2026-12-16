@@ -2,15 +2,19 @@ import { AppError } from '@enonic/ui-utils';
 import { err, ok } from 'neverthrow';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { installApplication } from '../../../entities/application';
+import { ForceRequiredError, installApplication } from '../../../entities/application';
 import { marketLoadSettled } from '../../../entities/market';
+import { $forceInstallTarget, closeForceInstallConfirm } from './force-install-dialog.store';
 import { marketInstallIntent, runMarketInstall } from './install-market-application';
 import { $marketInstalls, beginInstall } from './install.store';
 import type { MarketRow } from './market-rows';
 
 const notify = vi.fn();
 
-vi.mock('../../../entities/application', () => ({
+// Only the command is stubbed: the error the install answers with is the real class, which is what
+// `runMarketInstall` tells the refusal apart by.
+vi.mock('../../../entities/application', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../entities/application')>()),
   installApplication: vi.fn(),
 }));
 
@@ -38,6 +42,7 @@ const installed = {
 
 beforeEach(() => {
   $marketInstalls.set({});
+  closeForceInstallConfirm();
   vi.mocked(installApplication).mockReset();
   vi.mocked(installApplication).mockResolvedValue(ok(installed));
   vi.mocked(marketLoadSettled).mockReset();
@@ -87,6 +92,7 @@ describe('runMarketInstall', () => {
         url: 'https://repo.enonic.com/booster-3.0.1.jar',
         sha512: 'abc',
         updating: false,
+        force: false,
       },
       notify,
     );
@@ -132,5 +138,29 @@ describe('runMarketInstall', () => {
 
     expect(marketLoadSettled).not.toHaveBeenCalled();
     expect($marketInstalls.get()).toEqual({});
+    expect($forceInstallTarget.get()).toBeUndefined();
+  });
+
+  // Core asking for force is the operator's question: the row is released, and the dialog opens on it.
+  it('puts the question to the operator when core wants force', async () => {
+    const target = row({ status: 'update', installedVersion: '3.0.0' });
+    vi.mocked(installApplication).mockResolvedValue(
+      err(new ForceRequiredError('Cannot install over codeless application')),
+    );
+
+    await runMarketInstall(target, notify);
+
+    expect($forceInstallTarget.get()).toEqual({ kind: 'market', row: target });
+    expect(marketLoadSettled).not.toHaveBeenCalled();
+    expect($marketInstalls.get()).toEqual({});
+  });
+
+  it('passes force on, which is the answer to that question', async () => {
+    await runMarketInstall(row(), notify, { force: true });
+
+    expect(installApplication).toHaveBeenCalledWith(
+      expect.objectContaining({ force: true }),
+      notify,
+    );
   });
 });

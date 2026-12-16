@@ -1,9 +1,9 @@
 import { ActionDialog, DeleteConfirm, type DeleteTarget } from '@enonic/ui-kit';
 import { useStore } from '@nanostores/preact';
 
-import { uninstallApplications } from '../../../entities/application';
 import { useHostFrame } from '../../../shared/host';
 import { useI18n } from '../../../shared/i18n';
+import { runUninstall } from '../model/uninstall-applications';
 import { $uninstallTargets, closeUninstallDialog } from '../model/uninstall-dialog.store';
 
 export type UninstallApplicationsDialogProps = {
@@ -28,6 +28,15 @@ export function UninstallApplicationsDialog({
   const confirmLabel = useI18n('applications.action.uninstall');
   const questionSingle = useI18n('applications.dialog.uninstall.question');
   const questionMultiple = useI18n('applications.dialog.uninstall.questionMultiple', count);
+  const codelessNote = useI18n('applications.dialog.uninstall.codeless');
+
+  // A codeless application is nothing but the descriptor and schema the uninstall removes, which XP
+  // does with `force` only: the question says so, and the confirmation is what passes the flag.
+  // ? The flag goes with the whole request, so a schema modified after its application was installed
+  // ? is not asked about separately in a pick that has a codeless application in it: the operator was
+  // ? told what exists as nodes only goes, and XP only has such a schema in DEV mode.
+  const codeless = (targets ?? []).some((application) => application.codeless);
+  const question = count > 1 ? questionMultiple : questionSingle;
 
   const deleteTargets: DeleteTarget[] = (targets ?? []).map((application) => ({
     key: application.key,
@@ -39,7 +48,7 @@ export function UninstallApplicationsDialog({
     closeUninstallDialog();
 
     if (targets !== undefined) {
-      void uninstallApplications(targets, notify);
+      void runUninstall(targets, notify, { force: codeless });
     }
   };
 
@@ -57,7 +66,7 @@ export function UninstallApplicationsDialog({
         <DeleteConfirm
           data-component={componentName}
           title={title}
-          question={count > 1 ? questionMultiple : questionSingle}
+          question={codeless ? `${question} ${codelessNote}` : question}
           targets={deleteTargets}
           expected={count > 1 ? count : null}
           confirmLabel={confirmLabel}

@@ -28,6 +28,7 @@ function application(
     state,
     system,
     local: false,
+    codeless: false,
   };
 }
 

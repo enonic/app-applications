@@ -1,4 +1,4 @@
-import { AppError } from '@enonic/ui-utils';
+import { AppError, RequestError } from '@enonic/ui-utils';
 import { ResultAsync } from 'neverthrow';
 
 export type UploadOptions = {
@@ -54,18 +54,19 @@ export function requestUploadJson<T>(
 // * Internal
 // *
 
-function toXhrError(xhr: XMLHttpRequest): AppError {
+// The error `requestJson` answers an error status with, so a caller reads a status off either.
+function toXhrError(xhr: XMLHttpRequest): RequestError {
   try {
     const body: unknown = JSON.parse(xhr.responseText);
     if (body != null && typeof body === 'object' && 'message' in body) {
       const { message } = body as { message?: unknown };
       if (typeof message === 'string' && message.length > 0) {
-        return new AppError(message);
+        return new RequestError(message, xhr.status);
       }
     }
   } catch {
     // Non-JSON or empty error body: fall back to the status text.
   }
 
-  return new AppError(xhr.statusText || `Request failed with status ${xhr.status}`);
+  return new RequestError(xhr.statusText || `Request failed with status ${xhr.status}`, xhr.status);
 }

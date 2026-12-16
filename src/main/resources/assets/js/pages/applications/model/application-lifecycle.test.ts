@@ -19,9 +19,12 @@ function application(
   state: ApplicationState,
   system = false,
   local = false,
+  codeless = false,
 ): Application {
-  return { key, displayName: key, version: '1.0.0', state, system, local };
+  return { key, displayName: key, version: '1.0.0', state, system, local, codeless };
 }
+
+const codelessApp = application('com.enonic.app.codeless', 'STARTED', false, false, true);
 
 beforeEach(() => {
   setConfig(config);
@@ -40,6 +43,13 @@ describe('isStartable', () => {
   it('refuses one that is already started', () => {
     expect(isStartable(application('com.enonic.app.booster', 'STARTED'))).toBe(false);
   });
+
+  // XP refuses to start one, so an enabled button could only ever fail. It never reports as
+  // stopped, but the codeless flag is what gates it rather than the state.
+  it('refuses a codeless application whatever state it reports', () => {
+    expect(isStartable(codelessApp)).toBe(false);
+    expect(isStartable({ ...codelessApp, state: 'STOPPED' })).toBe(false);
+  });
 });
 
 describe('isStoppable', () => {
@@ -57,6 +67,10 @@ describe('isStoppable', () => {
 
   it('refuses the application this section is served from', () => {
     expect(isStoppable(application(OWN_APP, 'STARTED'))).toBe(false);
+  });
+
+  it('refuses a codeless application, which XP keeps started', () => {
+    expect(isStoppable(codelessApp)).toBe(false);
   });
 });
 
@@ -81,5 +95,11 @@ describe('isUninstallable', () => {
   // Refused by key, not only because this app happens to ship as a system app.
   it('refuses the application this section is served from', () => {
     expect(isUninstallable(application(OWN_APP, 'STARTED'))).toBe(false);
+  });
+
+  // The one lifecycle action XP allows on a codeless application — with `force`, which the
+  // confirmation supplies, so the button stays on.
+  it('accepts a codeless application', () => {
+    expect(isUninstallable(codelessApp)).toBe(true);
   });
 });

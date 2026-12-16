@@ -19,10 +19,9 @@ public final class IsLocalApplicationHandler
         this.application = application;
     }
 
-    // ! Java because no JS lib carries this. lib-app's ApplicationMapper serializes eight fields and
-    // ! local is not among them, and getApplicationMode answers BUNDLED/VIRTUAL/AUGMENTED about
-    // ! virtual apps rather than reading localApplicationSet. ApplicationService.isLocalApplication is
-    // ! the only accessor — see `../app-settings/docs/platform-facts.md`.
+    // ! Java because no JS lib carries this. lib-app's ApplicationMapper serializes `codeless` but
+    // ! not `local`, which lives on Application.isLocal and ApplicationService.isLocalApplication
+    // ! only — see `../app-settings/docs/platform-facts.md`.
     public boolean execute()
     {
         return applicationServiceSupplier.get().isLocalApplication( ApplicationKey.from( application ) );

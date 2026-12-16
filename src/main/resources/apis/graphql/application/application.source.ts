@@ -6,8 +6,11 @@ import {
   type ApplicationDescriptor,
 } from '/lib/xp/app';
 
+// TODO: Fold `codeless` into `Application` once `@enonic-types/lib-app` 8.2 is published: XP 8.2
+// always serializes it, the 8.1 types only lack it.
 export type ApplicationSource = Application & {
   descriptor: ApplicationDescriptor | null;
+  codeless?: boolean;
 };
 
 export function displayNameOf(source: ApplicationSource): string {

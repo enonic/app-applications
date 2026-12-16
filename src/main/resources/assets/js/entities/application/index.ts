@@ -19,7 +19,12 @@ export {
   uninstallApplications,
   uploadApplications,
 } from './model/application-commands';
-export type { InstallApplicationParams } from './model/application-commands';
+export type {
+  InstallApplicationParams,
+  UninstallApplicationsOptions,
+  UploadApplicationsOptions,
+} from './model/application-commands';
+export { ForceRequiredError } from './model/force-required';
 export { $applicationUploads } from './model/application-uploads.store';
 export type { ApplicationUpload } from './model/application-uploads.store';
 export {
