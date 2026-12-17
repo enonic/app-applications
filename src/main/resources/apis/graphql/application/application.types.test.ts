@@ -1,5 +1,5 @@
 import { GraphQLString } from '/lib/graphql';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import { ApplicationType } from './application.types';
 

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { HUB_TOPICS, type TopicHandlers } from '../../../shared/admin-events';
 import { start, stop } from './install.service';

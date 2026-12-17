@@ -1,5 +1,5 @@
 import type { Application, ApplicationDescriptor } from '@enonic-types/lib-app';
-import { vi } from 'vitest';
+import { vi } from 'vite-plus/test';
 
 export const list = vi.fn<() => Application[]>();
 

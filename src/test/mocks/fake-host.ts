@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi } from 'vite-plus/test';
 
 import type { Readable, RoutedHost } from '../../main/resources/assets/js/shared/sections';
 

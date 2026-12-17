@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi } from 'vite-plus/test';
 
 // ? The shape is restated rather than imported from src/main/resources/lib/task.ts: that module
 // ? reads the `__` bridge, which only the server tsconfig declares, so pulling it into this

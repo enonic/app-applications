@@ -12,7 +12,8 @@ no `ScriptTestSupport`, no golden fixtures. Adding one mirrors app-settings (`Sc
 A bean that needs no XP service gets plain JUnit in `src/test/java` instead, e.g, `CountAliasesHandlerTest`. `./gradlew test` runs it; `pnpm check` does not.
 
 - Vitest through `vp test`, config in the `test` block of `vite.config.ts`. Tests sit next to their
-  subject. Client and server code are covered by the same run.
+  subject. Client and server code are covered by the same run. Import the test API from
+  `vite-plus/test`: `vitest` is not a root dependency.
 - **The environment is `node` and no DOM library is installed, by decision.** Components are not
   rendered. Keep the testable part in a pure helper beside the component: row mapping, `enabled`
   predicates, sort and overflow maths.

@@ -1,6 +1,6 @@
 import { AppError } from '@enonic/ui-utils';
 import { errAsync, okAsync, type ResultAsync } from 'neverthrow';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { createDetailLoader } from './detail.store';
 

@@ -1,6 +1,6 @@
 import { execute } from '/lib/graphql';
 import { countAliases } from '/lib/graphql-aliases';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { handleGraphQlRequest, MAX_ALIASES, MAX_BODY_LENGTH } from './request';
 

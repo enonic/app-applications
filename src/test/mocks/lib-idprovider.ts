@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi } from 'vite-plus/test';
 
 // ? Shape restated rather than imported from src/main/resources/lib/idprovider.ts — that module reads
 // ? the `__` bridge, which only the server tsconfig declares.

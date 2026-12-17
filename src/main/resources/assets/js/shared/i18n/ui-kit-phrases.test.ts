@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { notificationListPhrases, themeSwitcherPhrases, uiKitPhrases } from '@enonic/ui-kit';
 import { comparePhrases, type Phrases } from '@enonic/ui-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 const BUNDLE = join(__dirname, '../../../../i18n/phrases.properties');
 

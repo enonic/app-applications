@@ -2,7 +2,7 @@ import { request } from '/lib/http-client';
 import { getVersion } from '/lib/xp/admin';
 import { list } from '/lib/xp/app';
 import type { Application } from '@enonic-types/lib-app';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import {
   absoluteUrl,

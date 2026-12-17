@@ -1,11 +1,21 @@
-# `vite` is an alias onto vite-plus-core, so transitive ranges must not pull the real package.
-# `$name` keeps both on whatever package.json pins; the alias itself is bumped by hand.
-overrides:
-  vite: '$vite'
-  vitest: '$vitest'
-# vitest peers the real vite; the alias satisfies it at runtime but not by version.
+# ! `package.json` contains one build tool version: `vite-plus`. It depends on exact versions of the
+# Vite core (`vite: npm:@voidzero-dev/vite-plus-core@<version>`) and of Vitest, so both come from
+# it and move with it. Do not add a root `vite` alias, a root `vitest` or overrides for them:
+# Dependabot does not rewrite the `npm:` alias and moves `vitest` past the version `vite-plus`
+# needs, so every copy of these versions here drifts. Tests import from `vite-plus/test`.
+# Root code must import from `vite-plus`, not `vite`. `src/test/toolchain.test.ts` fails when the
+# real Vite enters the lockfile or the root versions come back.
+# vitest peers the real vite; the core satisfies it at runtime but not by version.
 peerDependencyRules:
   allowAny:
     - vite
   allowedVersions:
     vite: '*'
+# ! `@tailwindcss/vite` peers `vite`, and the root no longer provides one, so pnpm would
+# auto-install the real Vite for it on the next full resolution. As an optional peer it is not
+# auto-installed, and pnpm links it to the core that `vite-plus` already brings.
+packageExtensions:
+  '@tailwindcss/vite':
+    peerDependenciesMeta:
+      vite:
+        optional: true

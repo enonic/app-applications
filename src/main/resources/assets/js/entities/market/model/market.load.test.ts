@@ -1,6 +1,6 @@
 import { AppError } from '@enonic/ui-utils';
 import { errAsync, ResultAsync } from 'neverthrow';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { fetchMarketApplications } from '../api/market.api';
 import { ensureMarketApplications, loadMarketApplications, marketLoadSettled } from './market.load';

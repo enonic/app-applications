@@ -1,5 +1,5 @@
 import { getPhrases } from '/lib/xp/i18n';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { phrasesQueryFields } from './phrases.fields';
 
