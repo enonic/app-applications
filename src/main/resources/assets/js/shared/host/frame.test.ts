@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { fakeHost, pathStore, readable } from '../../../../../../test/mocks/fake-host';
 import type { RoutedHost } from '../sections';

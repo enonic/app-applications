@@ -1,5 +1,5 @@
 import { EMPTY_FILTER, fieldTerm, type FilterQuery } from '@enonic/ui-kit';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import type { Application, ApplicationState } from '../../../entities/application';
 import {

@@ -9,7 +9,7 @@ import type {
   PartDescriptor,
   SiteDescriptor,
 } from '@enonic-types/lib-schema';
-import { vi } from 'vitest';
+import { vi } from 'vite-plus/test';
 
 export const listSchemas =
   vi.fn<

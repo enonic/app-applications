@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import type { Application, ApplicationState } from '../../../entities/application';
 import { $config, type Config, setConfig } from '../../../shared/config';

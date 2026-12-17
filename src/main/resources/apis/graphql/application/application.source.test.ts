@@ -5,7 +5,7 @@ import {
   type Application,
   type ApplicationDescriptor,
 } from '/lib/xp/app';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import {
   displayNameOf,

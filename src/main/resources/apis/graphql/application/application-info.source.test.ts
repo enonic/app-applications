@@ -10,7 +10,7 @@ import { get } from '/lib/xp/app';
 import { getIdProviders } from '/lib/xp/auth';
 import { listComponents, listSchemas } from '/lib/xp/schema';
 import type { ContentTypeSchema, PartDescriptor } from '@enonic-types/lib-schema';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import {
   applicationInfoSource,

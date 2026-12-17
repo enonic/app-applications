@@ -1,5 +1,5 @@
 import { errAsync, okAsync } from 'neverthrow';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Host } from '../shared/sections';
 

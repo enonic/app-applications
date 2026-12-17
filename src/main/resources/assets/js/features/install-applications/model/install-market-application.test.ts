@@ -1,6 +1,6 @@
 import { AppError } from '@enonic/ui-utils';
 import { err, ok } from 'neverthrow';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { installApplication } from '../../../entities/application';
 import { marketLoadSettled } from '../../../entities/market';
