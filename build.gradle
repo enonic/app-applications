@@ -42,7 +42,7 @@ dependencies {
     include xplibs.auth
     include xplibs.schema
     include xplibs.vhost
-    include 'com.enonic.lib:lib-graphql:3.0.0'
+    include 'com.enonic.lib:lib-graphql:3.1.0'
     include 'com.enonic.lib:lib-http-client:4.1.0' // the market lookup — no XP lib makes outbound calls
 
     testImplementation platform(libs.junit.bom)
