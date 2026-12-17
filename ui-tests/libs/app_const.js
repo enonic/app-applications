@@ -71,10 +71,8 @@ module.exports = Object.freeze({
   },
   // What the version cell of a row shows for an application declaring no version.
   NO_VERSION: '\u2014',
-  APP_BADGE: {
-    SYSTEM: 'System application',
-    LOCAL: 'Local application',
-  },
+  // The state cell of a codeless application, which has no state to show.
+  NO_STATE: '\u2014',
   // The first cell on the right of a row and the 'Type' field of the details
   // (phrases: applications.kind.*).
   APP_KIND: {
@@ -124,7 +122,13 @@ module.exports = Object.freeze({
   // The 'Confirm uninstall' dialog (phrases: applications.dialog.uninstall.*).
   UNINSTALL_DIALOG: {
     TITLE: 'Confirm uninstall',
-    QUESTION: 'Are you sure you want to uninstall this application?',
+    // The checkbox between the list and the buttons whenever a virtual application is among the picked.
+    ACKNOWLEDGE_ONE:
+      'I understand that data of this virtual application will be permanently deleted',
+    acknowledgeMany: (count) =>
+      `I understand that data of ${count} virtual applications will be permanently deleted`,
+    // The red button: 'Uninstall' for one application, 'Uninstall (5)' for several.
+    uninstallButtonLabel: (count) => (count === 1 ? 'Uninstall' : `Uninstall (${count})`),
   },
   SORT_MENU_ITEM: {
     DISPLAY_NAME_ASC: 'Display name (A–Z)',
@@ -176,7 +180,7 @@ module.exports = Object.freeze({
     },
     // Not deployed: downloaded into ui-tests/build/upload-apps by `:ui-tests:downloadUploadApps` and
     // uploaded through the Install dialog by applications.install.upload.spec, which uninstalls it
-    // again. Neither local nor system once installed that way: a row with no badge, uninstallable.
+    // again. Neither local nor system once installed that way: global in kind, uninstallable.
     TEST_SELENIUM: {
       key: 'com.enonic.uitest.test_application',
       // The file in ui-tests/build/upload-apps, named by the artifact and its version.

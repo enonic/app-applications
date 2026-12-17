@@ -1,4 +1,5 @@
 import type { GraphQLFields } from '/lib/graphql';
+import { isDevMode } from '/lib/server';
 import { apiUrl } from '/lib/xp/portal';
 import { isEnabled } from '/lib/xp/vhost';
 
@@ -12,6 +13,7 @@ export const configQueryFields: GraphQLFields = {
       appId: app.name,
       appVersion: app.version,
       vhostsEnabled: isEnabled(),
+      devMode: isDevMode(),
       eventsUrl: apiUrl({ api: 'admin:events' }),
       serverAppUrl: apiUrl({ api: 'server:app' }),
     }),

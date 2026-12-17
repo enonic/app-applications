@@ -77,6 +77,7 @@ export default defineConfig(({ mode }) => {
       '/lib/api': join(import.meta.dirname, 'src/test/mocks/lib-api.ts'),
       '/lib/graphql-aliases': join(import.meta.dirname, 'src/test/mocks/lib-graphql-aliases.ts'),
       '/lib/application': join(import.meta.dirname, 'src/test/mocks/lib-application.ts'),
+      '/lib/server': join(import.meta.dirname, 'src/test/mocks/lib-server.ts'),
       '/lib/idprovider': join(import.meta.dirname, 'src/test/mocks/lib-idprovider.ts'),
       '/lib/macro': join(import.meta.dirname, 'src/test/mocks/lib-macro.ts'),
       '/lib/task': join(import.meta.dirname, 'src/test/mocks/lib-task.ts'),

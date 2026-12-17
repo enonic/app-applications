@@ -32,7 +32,7 @@ describe('applications.stop.start.spec - stopping an application from the toolba
     await applicationDetails.waitForState(appConst.APP_STATE.STOPPED, appConst.TIMEOUT.LONG);
     // 3. The details are still the same application's: the header and the Details section.
     assert.equal(await applicationDetails.getTitle(), APP.displayName);
-    assert.equal(await applicationDetails.getHeaderBadge(), appConst.APP_BADGE.LOCAL);
+    assert.equal(await applicationDetails.getType(), appConst.APP_KIND.LOCAL);
     assert.equal(await applicationDetails.getInfo(), APP.description);
     assert.equal(await applicationDetails.getKey(), APP.key);
     assert.equal(

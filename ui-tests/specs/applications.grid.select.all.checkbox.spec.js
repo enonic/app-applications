@@ -96,7 +96,7 @@ describe("applications.grid.select.all.checkbox.spec - 'Select all': the toolbar
       "'Select all' should not read as checked",
     );
     // 4. The details are the row ticked before the unticked one: a local application, started.
-    assert.equal(await applicationDetails.getHeaderBadge(), appConst.APP_BADGE.LOCAL);
+    assert.equal(await applicationDetails.getType(), appConst.APP_KIND.LOCAL);
     assert.equal(await applicationDetails.getState(), appConst.APP_STATE.STARTED);
   });
 

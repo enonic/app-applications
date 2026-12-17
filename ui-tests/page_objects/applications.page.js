@@ -4,7 +4,7 @@
  * The Applications section (pages/applications/ApplicationsPage): a browse screen with a toolbar
  * (Install, Uninstall, Start, Stop), the filter input, the list header (Select all, Sort by, the
  * 'Show system applications' toggle, Refresh) and the list of applications, one row per application
- * with its icon (a corner badge for a system or a local one), its display name, its description
+ * with its icon, its display name, its description
  * under it and, on the right, its kind ('System' / 'Local' / 'Global' / 'Virtual'), the installed
  * version and the state ('Started' / 'Stopped'). The
  * browse screen itself is BrowsePage (browse.page.js); this class names the toolbar buttons, the
@@ -16,8 +16,6 @@ const BrowsePage = require('./browse.page');
 const appConst = require('../libs/app_const');
 
 const IN_ROW = {
-  // The corner badge on the icon: role 'img', named by appConst.APP_BADGE.*
-  badge: "[data-component='ItemLabel'] span[role='img']",
   // The bell beside the version while the market offers a newer one
   updateIcon: "[data-component='TreeList.RowRight'] span[role='img']",
 };
@@ -198,10 +196,13 @@ class ApplicationsPage extends BrowsePage {
     return version === appConst.NO_VERSION ? undefined : version;
   }
 
-  // 'Started' / 'Stopped' / 'Installed' (appConst.APP_STATE.*) - the last cell of the row.
+  // 'Started' / 'Stopped' (appConst.APP_STATE.*) - the last cell of the row - or undefined for a
+  // codeless application: the cell reads a dash (appConst.NO_STATE), there is no state to show. An
+  // application this cluster node's filter excludes reads 'Stopped', as it is here.
   async getApplicationState(key) {
     const cells = await this.getRowMetaCells(key);
-    return cells.length < 3 ? undefined : cells[2];
+    const state = cells.length < 3 ? undefined : cells[2];
+    return state === appConst.NO_STATE ? undefined : state;
   }
 
   async waitForApplicationState(key, expected, ms = appConst.TIMEOUT.MEDIUM) {
@@ -219,26 +220,15 @@ class ApplicationsPage extends BrowsePage {
     }
   }
 
-  // The aria-label of the corner badge on the row's icon (appConst.APP_BADGE.*) - or undefined.
-  async getApplicationBadge(key) {
-    await this.waitForRowDisplayed(key);
-    const row = await this.findElement(this.css.rowByKey(key));
-    const badges = await row.$$(IN_ROW.badge);
-    return badges.length === 0 ? undefined : await badges[0].getAttribute('aria-label');
-  }
-
-  // The keys of the listed rows that carry the 'System application' badge, in display order - the
-  // applications XP ships, listed while the 'Show system applications' toggle is on.
+  // The keys of the listed rows whose Type cell reads 'System', in display order - the applications
+  // XP ships, listed while the 'Show system applications' toggle is on.
   async getSystemApplicationKeys() {
     const rows = await this.getDisplayedElements(this.css.rows);
     const keys = [];
     for (const row of rows) {
-      const badges = await row.$$(IN_ROW.badge);
-      if (
-        badges.length > 0 &&
-        (await badges[0].getAttribute('aria-label')) === appConst.APP_BADGE.SYSTEM
-      ) {
-        keys.push((await row.getAttribute('id')).replace(/^.*-item-/, ''));
+      const key = (await row.getAttribute('id')).replace(/^.*-item-/, '');
+      if ((await this.getApplicationKind(key)) === appConst.APP_KIND.SYSTEM) {
+        keys.push(key);
       }
     }
     return keys;
@@ -266,13 +256,8 @@ class ApplicationsPage extends BrowsePage {
 
   async getApplicationStateByDisplayName(displayName) {
     const cells = await this.getRowMetaCellsByDisplayName(displayName);
-    return cells.length < 3 ? undefined : cells[2];
-  }
-
-  async getApplicationBadgeByDisplayName(displayName) {
-    const row = await this.waitForRowByDisplayNameDisplayed(displayName);
-    const badges = await row.$$(IN_ROW.badge);
-    return badges.length === 0 ? undefined : await badges[0].getAttribute('aria-label');
+    const state = cells.length < 3 ? undefined : cells[2];
+    return state === appConst.NO_STATE ? undefined : state;
   }
 
   getApplicationDescriptionByDisplayName(displayName) {

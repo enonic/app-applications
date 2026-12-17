@@ -1,3 +1,4 @@
+import { isDevMode } from '/lib/server';
 import { apiUrl } from '/lib/xp/portal';
 import { isEnabled } from '/lib/xp/vhost';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +9,7 @@ beforeEach(() => {
   vi.stubGlobal('app', { name: 'com.enonic.xp.app.applications', version: '8.1.0', config: {} });
   vi.mocked(apiUrl).mockImplementation(({ api }) => `/_/${api}`);
   vi.mocked(isEnabled).mockReturnValue(false);
+  vi.mocked(isDevMode).mockReturnValue(false);
 });
 
 afterEach(() => {
@@ -35,6 +37,14 @@ describe('config', () => {
       serverAppUrl: '/_/server:app',
     });
     expect(vi.mocked(apiUrl)).toHaveBeenCalledWith({ api: 'server:app' });
+  });
+
+  it('reports the run mode XP was started in', () => {
+    vi.mocked(isDevMode).mockReturnValue(true);
+    expect(configQueryFields.config.resolve?.({} as never)).toMatchObject({ devMode: true });
+
+    vi.mocked(isDevMode).mockReturnValue(false);
+    expect(configQueryFields.config.resolve?.({} as never)).toMatchObject({ devMode: false });
   });
 
   it('reports virtual host mapping as the installation has it', () => {

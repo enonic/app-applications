@@ -15,6 +15,7 @@ const CONFIG = {
   eventsUrl: '/_/admin:events',
   serverAppUrl: '/_/server:app',
   vhostsEnabled: false,
+  devMode: false,
 } satisfies Config;
 
 function respondWith(body: unknown): void {

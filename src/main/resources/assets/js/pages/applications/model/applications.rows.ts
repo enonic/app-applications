@@ -14,6 +14,24 @@ export function applicationStateLabelKey(state: ApplicationDisplayState): string
   return STATE_LABEL_KEYS[state];
 }
 
+/**
+ * What the state cell reads for a codeless application, which has no state: the dash the version
+ * cell shows for none.
+ */
+export const NO_STATE = '\u2014';
+
+/**
+ * The state cell of a row: XP's state on this node, localized by `label`, or a dash for a codeless
+ * application, for which nothing runs, while the header and the State filter still call it
+ * installed. An application this node does not run reads stopped, which is what it is here.
+ */
+export function applicationStateCell(
+  { state, codeless }: Pick<Application, 'state' | 'codeless'>,
+  label: (key: string) => string,
+): string {
+  return codeless ? NO_STATE : label(applicationStateLabelKey(state));
+}
+
 /** The newer version the market offers, per application key. */
 export function availableVersions(market: readonly MarketApplication[]): Map<string, string> {
   const available = new Map<string, string>();
@@ -61,7 +79,9 @@ export function toApplicationRow(
     subtitle: application.description,
     icon,
     meta: meta.length === 0 ? undefined : meta,
-    dimmed: application.state === 'STOPPED',
+    // Nothing of the application runs on this node when it is stopped, or when the node's application
+    // filter excludes it: the row reads the same either way.
+    dimmed: application.state === 'STOPPED' || !application.onNode,
     // An application XP ships is not the operator's to act on, so its row opens and navigates like any
     // other but cannot be ticked.
     selectable: !application.system,

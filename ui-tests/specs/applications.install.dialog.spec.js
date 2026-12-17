@@ -193,7 +193,7 @@ describe("applications.install.dialog.spec - the 'Install applications' dialog: 
     // 4. The filter still holds: the one row stays.
     await installAppDialog.waitForMarketAppDisplayNames([APP.displayName]);
     // 5. Close the dialog: the grid lists the application, started, on the version the market
-    //    offered, with no badge - neither a system nor a local application - and global in kind.
+    //    offered, and global in kind - neither a system nor a local application.
     await installAppDialog.clickOnCloseButton();
     await installAppDialog.waitForDialogClosed();
     await applicationsPage.waitForRowDisplayed(APP.key);
@@ -203,8 +203,6 @@ describe("applications.install.dialog.spec - the 'Install applications' dialog: 
       await applicationsPage.getApplicationDescriptionByDisplayName(APP.displayName),
       APP.description,
     );
-    // Check that the application is not a system or a local application, so no badge is shown on its row.
-    assert.equal(await applicationsPage.getApplicationBadge(APP.key), undefined);
     assert.equal(await applicationsPage.getApplicationKind(APP.key), appConst.APP_KIND.GLOBAL);
     // 6. Its details: the header reads the application, 'Started', with a link to the market.
     await applicationsPage.clickOnRowByKey(APP.key);
@@ -354,11 +352,21 @@ describe("applications.install.dialog.spec - the 'Install applications' dialog: 
     await applicationsPage.clickOnContextMenuItem(appConst.TOOLBAR.UNINSTALL);
     await uninstallAppDialog.waitForDialogOpened();
     assert.equal(await uninstallAppDialog.getTitle(), appConst.UNINSTALL_DIALOG.TITLE);
-    assert.equal(await uninstallAppDialog.getQuestion(), appConst.UNINSTALL_DIALOG.QUESTION);
+    // An application installed from a jar comes back: its row carries no warn triangle, and there
+    // is nothing to acknowledge.
     assert.deepEqual(await uninstallAppDialog.getTargetDisplayNames(), [APP.displayName]);
+    assert.deepEqual(
+      await uninstallAppDialog.getVirtualTargetKeys(),
+      [],
+      'No virtual application was picked: no row is marked',
+    );
     assert.ok(
-      !(await uninstallAppDialog.isConfirmInputDisplayed()),
-      'One application is a click away: no count to type back',
+      !(await uninstallAppDialog.isAcknowledgeCheckboxDisplayed()),
+      'One application a jar brings back is a click away: nothing to acknowledge',
+    );
+    assert.equal(
+      await uninstallAppDialog.getUninstallButtonLabel(),
+      appConst.UNINSTALL_DIALOG.uninstallButtonLabel(1),
     );
     await uninstallAppDialog.clickOnUninstallButton();
     await uninstallAppDialog.waitForDialogClosed();

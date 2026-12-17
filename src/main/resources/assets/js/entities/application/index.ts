@@ -27,7 +27,11 @@ export type {
   UploadApplicationsOptions,
 } from './model/application-commands';
 export { ForceRequiredError } from './model/force-required';
-export { applicationKindLabelKey, applicationKindOf } from './model/application-kind';
+export {
+  applicationKindLabelKey,
+  applicationKindOf,
+  hasEditableSchema,
+} from './model/application-kind';
 export { displayStateOf } from './model/application-state';
 export { $applicationUploads } from './model/application-uploads.store';
 export type { ApplicationUpload } from './model/application-uploads.store';

@@ -2,11 +2,14 @@
  * Created on 10.11.2026
  *
  * The 'Confirm uninstall' dialog (features/uninstall-applications/ui/UninstallApplicationsDialog),
- * opened by 'Uninstall' in the toolbar or the row menu: the question, the display names of the
- * applications about to go, and a red 'Uninstall' button. One application is a click away; for
- * several the count has to be typed back into the gate first ('Type 3 to confirm'), and for one
- * virtual application its key, listed beside its display name ('Demo App (com.enonic.app.demo)').
- * The dialog closes as the uninstall starts; the outcome is a toast per application.
+ * opened by 'Uninstall' in the toolbar or the row menu. The applications about to go are listed as
+ * the grid lists them (icon, display name, and the key where the grid has the description), in the
+ * order of the pick. A virtual application carries a warn triangle at the end of its row, and adds
+ * a checkbox between the body and the footer, outside the body's scroll: a box, a warn triangle
+ * and a text (appConst.UNINSTALL_DIALOG.ACKNOWLEDGE_ONE / acknowledgeMany); the red button stays
+ * disabled until it is ticked. The button reads 'Uninstall' for one application, 'Uninstall (5)'
+ * for several (appConst.UNINSTALL_DIALOG.uninstallButtonLabel). The dialog closes as the uninstall
+ * starts; the outcome is a toast per application.
  *
  * A modal portalled inside the section's shadow root, so every locator is CSS resolved through
  * SectionPage.
@@ -15,21 +18,25 @@ const SectionPage = require('./section.page');
 const appConst = require('../libs/app_const');
 
 const DIALOG = "[data-component='UninstallApplicationsDialog'][data-state='open']";
+const BODY = `${DIALOG} [data-component='ActionDialog.Body']`;
 const FOOTER = `${DIALOG} [data-component='ActionDialog.Footer']`;
-const GATE = `${DIALOG} [data-component='Gate.Root']`;
+const VIRTUAL_MARK = "[data-component='UninstallApplicationsDialog.VirtualMark']";
 
 const CSS = {
   container: DIALOG,
   title: `${DIALOG} [data-component='Dialog.Title']`,
   closeButton: `${DIALOG} [data-component='Dialog.DefaultClose']`,
-  // The body: the question, then one `li` per application
-  question: `${DIALOG} [data-component='ActionDialog.Body'] > div > div`,
-  targets: `${DIALOG} [data-component='ActionDialog.Body'] li`,
-  gate: GATE,
-  gateHint: `${GATE} [data-component='Gate.Hint']`,
-  expectedValue: `${GATE} [data-component='Gate.Hint'] strong`,
-  confirmInput: `${GATE} input`,
-  uninstallButton: `${FOOTER} button[aria-label='${appConst.TOOLBAR.UNINSTALL}']`,
+  // One `li` per application, an ItemLabel each (the display name in the bold span, the key in the
+  // small), and the warn triangle after it for a virtual one.
+  targets: `${BODY} li`,
+  targetDisplayNames: `${BODY} li [data-component='ItemLabel'] span.font-semibold`,
+  targetKeys: `${BODY} li [data-component='ItemLabel'] small`,
+  // The library's checkbox: its `data-component` lands on the hidden input. The text beside it is a
+  // label of its own, tied to the box, so a click on it ticks the box.
+  acknowledgeInput: `${DIALOG} input[data-component='UninstallApplicationsDialog.Acknowledge']`,
+  acknowledgeLabel: `${DIALOG} label[data-component='UninstallApplicationsDialog.AcknowledgeLabel']`,
+  // The kit's confirm action, red here; its label counts the pick, so it is not located by it.
+  uninstallButton: `${FOOTER} [data-component='ActionDialog.Action']`,
   cancelButton: `${FOOTER} button[aria-label='Cancel']`,
 };
 
@@ -81,37 +88,63 @@ class UninstallAppDialog extends SectionPage {
     return await this.getText(this.css.title);
   }
 
-  // 'Are you sure you want to uninstall this application?' or 'You are about to uninstall 3
-  // applications.'
-  async getQuestion() {
-    await this.waitForElementDisplayed(this.css.question);
-    return await this.getText(this.css.question);
-  }
+  // Targets
 
   // Display names of the applications about to be uninstalled, in display order.
   async getTargetDisplayNames() {
     await this.waitForElementDisplayed(this.css.container);
-    return await this.getTextInElements(this.css.targets);
+    return await this.getTextInElements(this.css.targetDisplayNames);
   }
 
-  // Gate (several applications, or one virtual application)
-
-  isConfirmInputDisplayed() {
-    return this.isElementDisplayed(this.css.confirmInput);
+  // Keys of the applications about to be uninstalled, in display order.
+  async getTargetKeys() {
+    await this.waitForElementDisplayed(this.css.container);
+    return await this.getTextInElements(this.css.targetKeys);
   }
 
-  // What to type back, as text: the count ('3'), or the key of a virtual application.
-  async getExpectedValue() {
-    await this.waitForElementDisplayed(this.css.expectedValue);
-    return await this.getText(this.css.expectedValue);
+  // Keys of the applications marked virtual, in display order: the row's key is read beside its
+  // triangle, so that a spec can tell which applications are marked.
+  async getVirtualTargetKeys() {
+    await this.waitForElementDisplayed(this.css.container);
+    const rows = await this.findElements(this.css.targets);
+    const keys = [];
+    for (const row of rows) {
+      const mark = await row.$(VIRTUAL_MARK);
+      if (await mark.isExisting()) {
+        keys.push(await row.$("[data-component='ItemLabel'] small").getText());
+      }
+    }
+    return keys;
   }
 
-  async typeInConfirmInput(value) {
+  // Acknowledgement (a virtual application among the picked)
+
+  isAcknowledgeCheckboxDisplayed() {
+    return this.isElementDisplayed(this.css.acknowledgeLabel);
+  }
+
+  // appConst.UNINSTALL_DIALOG.ACKNOWLEDGE_ONE / acknowledgeMany
+  async getAcknowledgeText() {
+    await this.waitForElementDisplayed(this.css.acknowledgeLabel);
+    return await this.getText(this.css.acknowledgeLabel);
+  }
+
+  async isAcknowledged() {
+    await this.waitForElementDisplayed(this.css.acknowledgeLabel);
+    const input = await this.findElement(this.css.acknowledgeInput);
+    return await input.isSelected();
+  }
+
+  async clickOnAcknowledgeCheckbox() {
     try {
-      await this.waitForElementDisplayed(this.css.confirmInput);
-      await this.typeTextInInput(this.css.confirmInput, String(value));
+      await this.waitForElementDisplayed(this.css.acknowledgeLabel);
+      await this.clickOnElement(this.css.acknowledgeLabel);
     } catch (err) {
-      await this.handleError(`${this.dialogName} - the gate input`, 'err_uninstall_input', err);
+      await this.handleError(
+        `${this.dialogName} - the acknowledge checkbox`,
+        'err_uninstall_ack',
+        err,
+      );
     }
   }
 
@@ -124,6 +157,12 @@ class UninstallAppDialog extends SectionPage {
     } catch (err) {
       await this.handleError(`${this.dialogName} - Uninstall button`, 'err_uninstall_btn', err);
     }
+  }
+
+  // appConst.UNINSTALL_DIALOG.uninstallButtonLabel(count)
+  async getUninstallButtonLabel() {
+    await this.waitForElementDisplayed(this.css.uninstallButton);
+    return await this.getText(this.css.uninstallButton);
   }
 
   waitForUninstallButtonEnabled(ms = appConst.TIMEOUT.MEDIUM) {
@@ -158,12 +197,12 @@ class UninstallAppDialog extends SectionPage {
 
   // Flows
 
-  // Confirms the uninstall: types the count or the key back when the gate asks for it, then
-  // 'Uninstall'; the dialog goes away.
+  // Confirms the uninstall: ticks the acknowledgement when a virtual application asks for it, then
+  // the red button; the dialog goes away.
   async confirmUninstall() {
     await this.waitForDialogOpened();
-    if (await this.isConfirmInputDisplayed()) {
-      await this.typeInConfirmInput(await this.getExpectedValue());
+    if (await this.isAcknowledgeCheckboxDisplayed()) {
+      await this.clickOnAcknowledgeCheckbox();
     }
     await this.clickOnUninstallButton();
     await this.waitForDialogClosed();

@@ -2,15 +2,16 @@
  * Created on 09.11.2026
  *
  * The details panel of an application (pages/applications/application-details/ApplicationDetails):
- * the header with the icon (a corner badge for a system or a local application), the display name,
+ * the header with the icon, the display name,
  * a link out to the Enonic Market beside it when the market carries the application, and the state
  * ('Started' / 'Stopped') as a dropdown offering the opposite state - a plain label for an
  * application the section must not stop, reading 'Installed' for a codeless one. A codeless
  * application has a boxed note under the header, 'Schemas and resources only', saying it has no
  * executable code and start and stop do not apply. Then the sections
  *
- *   Details                   - Info, Type, Version installed, Last modified, Update available (with
- *                               Update), Key, Vendor (with a link to the vendor site), System required
+ *   Details                   - Info, Type, Version installed, Installed, Last modified, Update
+ *                               available (with Update), Key, Vendor (with a link to the vendor
+ *                               site), System required
  *   Schemas                   - Content types, Pages, Parts, Layouts, Mixins, Form fragments, Macros
  *   Tasks                     - Key / Description per task
  *   Admin                     - Tools, Extensions
@@ -38,6 +39,7 @@ const FIELD = Object.freeze({
   INFO: 'Info',
   TYPE: 'Type',
   VERSION_INSTALLED: 'Version installed',
+  INSTALLED: 'Installed',
   LAST_MODIFIED: 'Last modified',
   UPDATE_AVAILABLE: 'Update available',
   KEY: 'Key',
@@ -78,7 +80,6 @@ const STATE_MENU_ITEMS = `${STATE_MENU_CONTENT} [role='menuitem']`;
 const CODELESS_NOTICE = "[data-component='ApplicationCodelessNotice']";
 
 const IN_HEADER = {
-  badge: "span[role='img']",
   marketLink: `a[aria-label='${LINK.MARKET}']`,
 };
 
@@ -99,7 +100,6 @@ class ApplicationDetails extends DetailsPanel {
     this.css.stateLabel = `${this.css.container} ${STATE_MENU_LABEL}`;
     this.css.stateMenu = STATE_MENU_CONTENT;
     this.css.stateMenuItems = STATE_MENU_ITEMS;
-    this.css.headerBadge = `${this.css.header} ${IN_HEADER.badge}`;
     this.css.marketLink = `${this.css.header} ${IN_HEADER.marketLink}`;
     this.css.codelessNotice = `${this.css.container} ${CODELESS_NOTICE}`;
     this.css.codelessNoticeTitle = `${this.css.codelessNotice} span.font-semibold`;
@@ -142,12 +142,6 @@ class ApplicationDetails extends DetailsPanel {
   async getCodelessNoticeText() {
     await this.waitForElementDisplayed(this.css.codelessNoticeText);
     return await this.getText(this.css.codelessNoticeText);
-  }
-
-  // The aria-label of the corner badge on the icon (appConst.APP_BADGE.*) - or undefined.
-  async getHeaderBadge() {
-    const badges = await this.getDisplayedElements(this.css.headerBadge);
-    return badges.length === 0 ? undefined : await badges[0].getAttribute('aria-label');
   }
 
   isMarketLinkDisplayed() {
@@ -309,8 +303,15 @@ class ApplicationDetails extends DetailsPanel {
     return this.getFieldValue(SECTION.DETAILS, FIELD.VERSION_INSTALLED);
   }
 
-  // When the application was installed, or its schema or descriptor last edited through XP's
-  // libraries, as a date and time in the browser's locale, e.g. 'Nov 27, 2026, 12:16 PM'
+  // When the application was installed or created, as a date and time in the browser's locale,
+  // e.g. 'Nov 27, 2026, 12:16 PM'.
+  getInstalled() {
+    return this.getFieldValue(SECTION.DETAILS, FIELD.INSTALLED);
+  }
+
+  // When the application's schema, descriptor or icon was last edited through XP's libraries, in
+  // the same format; the install time until the first edit. Shown only for an application whose
+  // schema can be edited - a virtual one, or a global one on an XP in DEV mode.
   getLastModified() {
     return this.getFieldValue(SECTION.DETAILS, FIELD.LAST_MODIFIED);
   }

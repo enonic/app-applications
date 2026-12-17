@@ -54,10 +54,23 @@ export const ApplicationType: GraphQLType = generator.createObjectType({
         'True for an application that owns its schema without shipping any code. It is always started, and XP refuses to start or stop it; it uninstalls, or installs over, with `force` only.',
       resolve: (env: { source: ApplicationSource }) => env.source.codeless === true,
     },
+    onNode: {
+      type: nonNull(GraphQLBoolean),
+      description:
+        "True for an application this cluster node runs. False for a global application the node's application filter excludes: its bundle is installed here, but XP keeps it stopped and refuses to start it on this node. A local, a system and a codeless application run on every node.",
+      // An XP that serializes no such flag lists only the applications it runs, so only an explicit
+      // `false` counts.
+      resolve: (env: { source: ApplicationSource }) => env.source.onThisNode !== false,
+    },
+    installedTime: {
+      type: GraphQLString,
+      description:
+        "When the application was last installed or created. An install over it moves the time; a change of its schema, descriptor or icon through XP's Schema and App libraries leaves it.",
+    },
     modifiedTime: {
       type: GraphQLString,
       description:
-        "When the application was last installed or created, or its schema, descriptor or icon last changed through XP's Schema and App libraries, whichever is later.",
+        "When the application was last installed or created, or its schema, descriptor or icon last changed through XP's Schema and App libraries, whichever is later. Equal to installedTime until the first change.",
     },
     systemVersion: {
       type: GraphQLString,

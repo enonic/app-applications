@@ -39,6 +39,7 @@ const CONFIG = {
   eventsUrl: EVENTS_URL,
   serverAppUrl: '/_/server:app',
   vhostsEnabled: false,
+  devMode: false,
 };
 
 const frame = createHostFrame(fakeHost());

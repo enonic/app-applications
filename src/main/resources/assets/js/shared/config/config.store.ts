@@ -22,3 +22,11 @@ export function setConfig(config: Config): void {
 export function hasVirtualHosts(): boolean {
   return $config.get()?.vhostsEnabled === true;
 }
+
+/**
+ * Whether XP runs in DEV mode. ! Read at render for the same reason as `hasVirtualHosts`: the mode
+ * is a system property of the process, fixed until a restart.
+ */
+export function isDevMode(): boolean {
+  return $config.get()?.devMode === true;
+}

@@ -21,7 +21,7 @@ describe("applications.install.upload.spec - the 'Upload' tab of the 'Install ap
   // Downloaded into ui-tests/build/upload-apps by `:ui-tests:downloadUploadApps` (run it before a
   // local run) rather than into home/deploy: this spec uploads it through the dialog and uninstalls
   // it again, so the XP is left as found. Installed that way it is neither local nor a system
-  // application: no badge on its row, and Uninstall is offered.
+  // application: global in kind, and Uninstall is offered.
   //
   // ! The tests run in order and share that install: the ones after the upload expect the
   // ! application on the XP, so a failed upload fails each of them too - read the first failure.
@@ -56,7 +56,7 @@ describe("applications.install.upload.spec - the 'Upload' tab of the 'Install ap
     await installAppDialog.waitForDialogClosed();
   });
 
-  it("GIVEN the 'Upload' tab is opened WHEN the jar of 'Test Selenium App' has been uploaded THEN the dialog should close AND the toast should say the application was installed AND the row should be listed, 'Started', with no badge", async () => {
+  it("GIVEN the 'Upload' tab is opened WHEN the jar of 'Test Selenium App' has been uploaded THEN the dialog should close AND the toast should say the application was installed AND the row should be listed, 'Started', global in kind", async () => {
     await settingsUtils.navigateToApplicationsSection();
     let applicationsPage = new ApplicationsPage();
     let applicationDetails = new ApplicationDetails();
@@ -74,15 +74,15 @@ describe("applications.install.upload.spec - the 'Upload' tab of the 'Install ap
       appConst.applicationInstalledMessage(APP.displayName),
     );
     await settingsUtils.saveScreenshot('install_app_uploaded');
-    // 4. The grid lists it, started, with the version the jar carries and no badge: neither a
-    //    system nor a local application.
+    // 4. The grid lists it, started, with the version the jar carries and global in kind: neither
+    //    a system nor a local application.
     await applicationsPage.waitForRowDisplayed(APP.key);
     await applicationsPage.waitForApplicationState(APP.key, appConst.APP_STATE.STARTED);
     assert.equal(
       await applicationsPage.getApplicationDescriptionByDisplayName(APP.displayName),
       APP.description,
     );
-    assert.equal(await applicationsPage.getApplicationBadge(APP.key), undefined);
+    assert.equal(await applicationsPage.getApplicationKind(APP.key), appConst.APP_KIND.GLOBAL);
     assert.ok(
       await applicationsPage.isRowCheckboxEnabled(APP.key),
       'The checkbox of an uploaded application should be enabled',
@@ -93,9 +93,8 @@ describe("applications.install.upload.spec - the 'Upload' tab of the 'Install ap
     await applicationsPage.waitForUninstallButtonEnabled();
     await applicationsPage.waitForStopButtonEnabled();
     await applicationsPage.waitForStartButtonDisabled();
-    // 6. The details: no badge in the header, the state as a dropdown reading 'Started', no link
-    //    to the market - the market does not carry it - and the Details section.
-    assert.equal(await applicationDetails.getHeaderBadge(), undefined);
+    // 6. The details: the state as a dropdown reading 'Started', no link to the market - the
+    //    market does not carry it - and the Details section.
     assert.equal(await applicationDetails.getState(), appConst.APP_STATE.STARTED);
     assert.ok(
       await applicationDetails.isStateMenuButtonDisplayed(),

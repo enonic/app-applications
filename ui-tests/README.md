@@ -7,7 +7,7 @@ Mocha against a real XP with the app deployed, Chrome driven over WebDriver Clas
 
 - `specs/applications.details.panel.spec.js` — the details panel of an application: the empty
   column before a row is clicked, the header and the Details section of a selected test application
-  (badge, state, description, type, version, last modified, key, vendor, system required), the
+  (state, description, type, version, installed, key, vendor, system required), the
   Schemas section by kind,
   the switch to another row, and the state dropdown — opened and dismissed, then used to stop and
   start the application, with the row and the toolbar following.
@@ -21,7 +21,7 @@ Mocha against a real XP with the app deployed, Chrome driven over WebDriver Clas
   and run in order: when the install fails, they fail with it.
 - `specs/applications.install.upload.spec.js` — the 'Upload' tab of the dialog: the drop zone, a jar
   (Test Selenium App, kept out of `home/deploy` for this) uploaded through its file input — the
-  toast, the row with no badge, the details and the toolbar offering Uninstall — then Select all
+  toast, the row global in kind, the details and the toolbar offering Uninstall — then Select all
   withholding Uninstall while a local application is ticked, and the uninstall of the application at
   the end. The tests after the upload share it and run in order.
 - `specs/applications.grid.filter.spec.js`, `specs/applications.grid.sort.spec.js` and

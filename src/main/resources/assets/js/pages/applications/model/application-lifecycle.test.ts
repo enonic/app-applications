@@ -12,6 +12,7 @@ const config = {
   eventsUrl: '/_/admin:events',
   serverAppUrl: '/_/server:app',
   vhostsEnabled: false,
+  devMode: false,
 } satisfies Config;
 
 function application(
@@ -21,10 +22,13 @@ function application(
   local = false,
   codeless = false,
 ): Application {
-  return { key, displayName: key, version: '1.0.0', state, system, local, codeless };
+  return { key, displayName: key, version: '1.0.0', state, system, local, codeless, onNode: true };
 }
 
 const codelessApp = application('com.enonic.app.codeless', 'STARTED', false, false, true);
+
+// Excluded by this node's application filter, running on other nodes: XP refuses to start it here.
+const elsewhereApp = { ...application('com.enonic.app.elsewhere', 'STARTED'), onNode: false };
 
 beforeEach(() => {
   setConfig(config);
@@ -50,6 +54,10 @@ describe('isStartable', () => {
     expect(isStartable(codelessApp)).toBe(false);
     expect(isStartable({ ...codelessApp, state: 'STOPPED' })).toBe(false);
   });
+
+  it('refuses an application this node does not run', () => {
+    expect(isStartable({ ...elsewhereApp, state: 'STOPPED' })).toBe(false);
+  });
 });
 
 describe('isStoppable', () => {
@@ -69,12 +77,20 @@ describe('isStoppable', () => {
     expect(isStoppable(application(OWN_APP, 'STARTED'))).toBe(false);
   });
 
+  it('accepts an application this node does not run, left running when its filter came to exclude it', () => {
+    expect(isStoppable(elsewhereApp)).toBe(true);
+  });
+
   it('refuses a codeless application, which XP keeps started', () => {
     expect(isStoppable(codelessApp)).toBe(false);
   });
 });
 
 describe('isUninstallable', () => {
+  it('accepts an application this node does not run, whose bundle is installed here all the same', () => {
+    expect(isUninstallable(elsewhereApp)).toBe(true);
+  });
+
   it('accepts an installed application whatever state it is in', () => {
     expect(isUninstallable(application('com.enonic.app.booster', 'STARTED'))).toBe(true);
     expect(isUninstallable(application('com.enonic.app.fathom', 'STOPPED'))).toBe(true);

@@ -23,6 +23,8 @@ const APPLICATION_FIELDS = `
   system
   local
   codeless
+  onNode
+  installedTime
   modifiedTime
   systemVersion
   vendorName
@@ -52,6 +54,8 @@ type ApplicationRowDto = {
   system: boolean;
   local: boolean;
   codeless: boolean;
+  onNode: boolean;
+  installedTime: string | null;
   modifiedTime: string | null;
   systemVersion: string | null;
   vendorName: string | null;
@@ -236,7 +240,9 @@ function toApplication(dto: ApplicationRowDto, iconUrls: IconUrls): Application 
     system: dto.system,
     local: dto.local,
     codeless: dto.codeless,
+    onNode: dto.onNode,
     icon: iconUrls.get(dto.key),
+    installedTime: dto.installedTime ?? undefined,
     modifiedTime: dto.modifiedTime ?? undefined,
     systemVersion: dto.systemVersion ?? undefined,
     vendorName: dto.vendorName ?? undefined,

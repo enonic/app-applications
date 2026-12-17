@@ -26,7 +26,16 @@ export type Application = {
    * descriptor and schema exist as nodes only, so XP uninstalls it, or installs over it, with `force`.
    */
   codeless: boolean;
+  /**
+   * Run by this cluster node. False for a global application the node's application filter
+   * excludes: its bundle is installed here, but XP keeps it stopped and refuses to start it on this
+   * node. A local, a system and a codeless application run on every node.
+   */
+  onNode: boolean;
   icon?: string;
+  /** When it was last installed or created; an install over it moves the time, a schema edit does not. */
+  installedTime?: string;
+  /** `installedTime`, or when its schema, descriptor or icon last changed through XP's libraries, if later. */
   modifiedTime?: string;
   systemVersion?: string;
   vendorName?: string;

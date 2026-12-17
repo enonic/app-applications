@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import type { Application } from '../../../entities/application';
 import type { MarketApplication } from '../../../entities/market';
 import {
+  applicationStateCell,
   applicationStateLabelKey,
   availableVersions,
+  NO_STATE,
   toApplicationRow,
   toUploadRow,
 } from './applications.rows';
@@ -19,6 +21,7 @@ function application(overrides: Partial<Application> = {}): Application {
     system: false,
     local: false,
     codeless: false,
+    onNode: true,
     ...overrides,
   };
 }
@@ -71,15 +74,19 @@ describe('toApplicationRow', () => {
     const row = toApplicationRow(application({ codeless: true }), {
       kindLabel: 'Global',
       version: '1.2.0',
-      stateLabel: 'Installed',
+      stateLabel: NO_STATE,
     });
 
-    expect(row.meta).toEqual(['Global', '1.2.0', 'Installed']);
+    expect(row.meta).toEqual(['Global', '1.2.0', NO_STATE]);
   });
 
   it('dim a stopped application', () => {
     expect(toApplicationRow(application({ state: 'STOPPED' })).dimmed).toBe(true);
     expect(toApplicationRow(application({ state: 'STARTED' })).dimmed).toBe(false);
+  });
+
+  it('dims an application this node does not run, whatever state XP reports', () => {
+    expect(toApplicationRow(application({ state: 'STARTED', onNode: false })).dimmed).toBe(true);
   });
 
   // Selection and `Select all` key off this; navigation and the details column do not.
@@ -124,6 +131,35 @@ describe('applicationStateLabelKey', () => {
     expect(applicationStateLabelKey('STARTED')).toBe('applications.state.started');
     expect(applicationStateLabelKey('STOPPED')).toBe('applications.state.stopped');
     expect(applicationStateLabelKey('INSTALLED')).toBe('applications.state.installed');
+  });
+});
+
+describe('applicationStateCell', () => {
+  const label = (key: string) => `<${key}>`;
+
+  it("reads XP's state for an application with code", () => {
+    expect(applicationStateCell(application(), label)).toBe('<applications.state.started>');
+    expect(applicationStateCell(application({ state: 'STOPPED' }), label)).toBe(
+      '<applications.state.stopped>',
+    );
+  });
+
+  it("reads XP's state for an application this node does not run", () => {
+    expect(applicationStateCell(application({ onNode: false }), label)).toBe(
+      '<applications.state.started>',
+    );
+    expect(applicationStateCell(application({ onNode: false, state: 'STOPPED' }), label)).toBe(
+      '<applications.state.stopped>',
+    );
+  });
+
+  // Nothing runs for a codeless application: the row shows no state rather than the started XP
+  // reports, while the header and the filter still say installed.
+  it('reads a dash for a codeless application, whatever state XP reports', () => {
+    expect(applicationStateCell(application({ codeless: true }), label)).toBe(NO_STATE);
+    expect(applicationStateCell(application({ codeless: true, state: 'STOPPED' }), label)).toBe(
+      NO_STATE,
+    );
   });
 });
 

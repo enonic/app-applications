@@ -12,6 +12,13 @@ describe('ApplicationType', () => {
     expect(fields.systemVersion.resolve).toBeUndefined();
   });
 
+  it('serves both times as lib-app reports them, nullable strings read off the source', () => {
+    expect(fields.installedTime).toMatchObject({ type: GraphQLString });
+    expect(fields.installedTime.resolve).toBeUndefined();
+    expect(fields.modifiedTime).toMatchObject({ type: GraphQLString });
+    expect(fields.modifiedTime.resolve).toBeUndefined();
+  });
+
   it('no longer serves the bounds that lose whether each is inclusive', () => {
     expect(fields).not.toHaveProperty('minSystemVersion');
     expect(fields).not.toHaveProperty('maxSystemVersion');
@@ -30,6 +37,12 @@ describe('ApplicationType flags', () => {
     expect(resolve('codeless', { codeless: true })).toBe(true);
     expect(resolve('codeless', { codeless: false })).toBe(false);
     expect(resolve('codeless', {})).toBe(false);
+  });
+
+  it('reports an application on this node as lib-app says, and on it when lib-app says nothing', () => {
+    expect(resolve('onNode', { onThisNode: true })).toBe(true);
+    expect(resolve('onNode', { onThisNode: false })).toBe(false);
+    expect(resolve('onNode', {})).toBe(true);
   });
 
   it('no longer serves the schema flag lib-app renamed', () => {

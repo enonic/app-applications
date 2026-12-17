@@ -54,9 +54,8 @@ describe('applications.details.panel.spec - the details panel of an application:
     await settingsUtils.saveScreenshot('app_details_panel_1');
     // 2. The empty message is gone.
     assert.equal(await applicationDetails.getEmptyMessage(), undefined);
-    // 3. The header: a local application (deployed from home/deploy) with its badge, the state as a
-    //    dropdown reading 'Started', no link to the market - the market does not carry it.
-    assert.equal(await applicationDetails.getHeaderBadge(), appConst.APP_BADGE.LOCAL);
+    // 3. The header: the state as a dropdown reading 'Started', no link to the market - the market
+    //    does not carry it.
     assert.equal(await applicationDetails.getState(), appConst.APP_STATE.STARTED);
     assert.ok(
       await applicationDetails.isStateMenuButtonDisplayed(),
@@ -81,12 +80,14 @@ describe('applications.details.panel.spec - the details panel of an application:
       'The version installed should be the one the row shows',
     );
     assert.equal(await applicationDetails.getKey(), SIMPLE_SITE.key);
-    // Every installed application has a time: the one it was installed at, until it is edited.
-    let lastModified = await applicationDetails.getLastModified();
+    // Every installed application has the time it was installed at. 'Last modified' is shown for
+    // an application whose schema can be edited, which a local application's cannot be.
+    let installed = await applicationDetails.getInstalled();
     assert.ok(
-      lastModified !== undefined && lastModified.length > 0,
-      `'Last modified' should show a date and time, but was '${lastModified}'`,
+      installed !== undefined && installed.length > 0,
+      `'Installed' should show a date and time, but was '${installed}'`,
     );
+    assert.equal(await applicationDetails.getLastModified(), undefined);
     // 5. No vendor is named, no update is offered: the fields are left out.
     assert.equal(await applicationDetails.getVendor(), undefined);
     assert.equal(await applicationDetails.getUpdateAvailable(), undefined);

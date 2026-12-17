@@ -21,6 +21,7 @@ function application(key: string, displayName = key): Application {
     system: false,
     local: false,
     codeless: false,
+    onNode: true,
   };
 }
 

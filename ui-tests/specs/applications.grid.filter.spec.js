@@ -109,7 +109,7 @@ describe("applications.grid.filter.spec - narrowing the grid: by the free text o
     // Nothing XP ships is listed before the toggle.
     assert.ok(!(await applicationsPage.isSystemApplicationsShown()), 'The toggle should be off');
     assert.deepEqual(await applicationsPage.getSystemApplicationKeys(), []);
-    // 1. Click on the toggle: the system applications join the list, each with the badge.
+    // 1. Click on the toggle: the system applications join the list, each reading 'System' in kind.
     await applicationsPage.clickOnSystemApplicationsToggle();
     await applicationsPage.waitForSystemApplicationsShown(true);
     await applicationsPage.waitForRowDisplayed(SYSTEM_APP.key);
@@ -117,7 +117,7 @@ describe("applications.grid.filter.spec - narrowing the grid: by the free text o
     assert.deepEqual(
       (await applicationsPage.getSystemApplicationKeys()).sort(),
       appConst.SYSTEM_APPS.KEYS,
-      'The applications XP ships should be listed, each with the badge',
+      'The applications XP ships should be listed, each reading System in kind',
     );
     // 2. Their checkboxes are greyed; a test application's is not.
     for (const key of appConst.SYSTEM_APPS.KEYS) {
@@ -133,7 +133,6 @@ describe("applications.grid.filter.spec - narrowing the grid: by the free text o
     // 3. Click on a system application: its details open.
     await applicationsPage.clickOnRowByKey(SYSTEM_APP.key);
     await applicationDetails.waitForTitle(SYSTEM_APP.displayName);
-    assert.equal(await applicationDetails.getHeaderBadge(), appConst.APP_BADGE.SYSTEM);
     assert.equal(await applicationDetails.getType(), appConst.APP_KIND.SYSTEM);
     assert.equal(
       await applicationsPage.getApplicationKind(SYSTEM_APP.key),

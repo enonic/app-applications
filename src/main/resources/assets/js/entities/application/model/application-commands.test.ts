@@ -47,7 +47,15 @@ vi.mock('./applications.load', () => ({
 }));
 
 function application(key: string, displayName: string): Application {
-  return { key, displayName, state: 'STOPPED', system: false, local: false, codeless: false };
+  return {
+    key,
+    displayName,
+    state: 'STOPPED',
+    system: false,
+    local: false,
+    codeless: false,
+    onNode: true,
+  };
 }
 
 const booster = application('com.enonic.app.booster', 'Booster');

@@ -9,7 +9,15 @@ vi.mock('../../../entities/application', () => ({
 }));
 
 function application(key: string, displayName: string): Application {
-  return { key, displayName, state: 'STARTED', system: false, local: false, codeless: false };
+  return {
+    key,
+    displayName,
+    state: 'STARTED',
+    system: false,
+    local: false,
+    codeless: false,
+    onNode: true,
+  };
 }
 
 const booster = application('com.enonic.app.booster', 'Booster');

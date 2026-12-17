@@ -30,6 +30,7 @@ function application(
     system,
     local: false,
     codeless,
+    onNode: true,
   };
 }
 

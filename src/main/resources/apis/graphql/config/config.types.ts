@@ -23,6 +23,11 @@ export const ConfigType: GraphQLType = generator.createObjectType({
       description:
         'Whether this instance maps virtual hosts, in which case an internal path is not reachable from the page the section is mounted to.',
     },
+    devMode: {
+      type: nonNull(GraphQLBoolean),
+      description:
+        'Whether XP runs in DEV mode, where the schema of an application installed from a bundle is written through the schema service; in PROD a new installation is what changes it.',
+    },
     eventsUrl: {
       type: nonNull(GraphQLString),
       description: 'The admin events hub api; `client.js` under it is the client to import.',

@@ -28,14 +28,7 @@ export function ApplicationDetailsHeader({
   return (
     <DetailsPanel.Header
       data-component={componentName}
-      icon={
-        <ApplicationIcon
-          icon={application.icon}
-          size="lg"
-          system={application.system}
-          local={application.local}
-        />
-      }
+      icon={<ApplicationIcon icon={application.icon} size="lg" />}
       title={application.displayName}
       titleAction={
         pageUrl != null && (
