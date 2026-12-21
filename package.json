@@ -19,12 +19,12 @@
     "test:watch": "vp test"
   },
   "dependencies": {
-    "@enonic/ui": "^1.7.1",
+    "@enonic/ui": "^1.8.0",
     "@enonic/ui-kit": "0.8.0",
     "@enonic/ui-utils": "0.8.0",
     "@nanostores/preact": "^1.1.1",
     "@radix-ui/react-slot": "^1.5.2",
-    "lucide-react": "^1.88.0",
+    "lucide-react": "^1.94.0",
     "nanostores": "^1.5.5",
     "neverthrow": "^8.2.0",
     "preact": "^11.2.0",
