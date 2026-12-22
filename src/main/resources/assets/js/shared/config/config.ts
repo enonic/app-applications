@@ -9,6 +9,4 @@ export type Config = {
   eventsUrl: string;
   serverAppUrl: string;
   vhostsEnabled: boolean;
-  /** XP's run mode: in DEV the schema service writes a bundle application's schema, in PROD it does not. */
-  devMode: boolean;
 };

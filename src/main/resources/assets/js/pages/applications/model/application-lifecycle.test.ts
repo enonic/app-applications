@@ -12,7 +12,6 @@ const config = {
   eventsUrl: '/_/admin:events',
   serverAppUrl: '/_/server:app',
   vhostsEnabled: false,
-  devMode: false,
 } satisfies Config;
 
 function application(
@@ -22,7 +21,17 @@ function application(
   local = false,
   codeless = false,
 ): Application {
-  return { key, displayName: key, version: '1.0.0', state, system, local, codeless, onNode: true };
+  return {
+    key,
+    displayName: key,
+    version: '1.0.0',
+    state,
+    system,
+    local,
+    codeless,
+    onNode: true,
+    schemaWritable: false,
+  };
 }
 
 const codelessApp = application('com.enonic.app.codeless', 'STARTED', false, false, true);

@@ -124,9 +124,9 @@ module.exports = Object.freeze({
     TITLE: 'Confirm uninstall',
     // The checkbox between the list and the buttons whenever a virtual application is among the picked.
     ACKNOWLEDGE_ONE:
-      'I understand that data of this virtual application will be permanently deleted',
+      'I understand that the descriptor and schemas of this virtual application are permanently deleted. Content of its content types stays, without a schema',
     acknowledgeMany: (count) =>
-      `I understand that data of ${count} virtual applications will be permanently deleted`,
+      `I understand that the descriptors and schemas of ${count} virtual applications are permanently deleted. Content of their content types stays, without a schema`,
     // The red button: 'Uninstall' for one application, 'Uninstall (5)' for several.
     uninstallButtonLabel: (count) => (count === 1 ? 'Uninstall' : `Uninstall (${count})`),
   },

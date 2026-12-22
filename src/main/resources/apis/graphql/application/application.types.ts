@@ -35,6 +35,8 @@ export const ApplicationType: GraphQLType = generator.createObjectType({
     },
     state: {
       type: nonNull(ApplicationStateType),
+      description:
+        "The state on this cluster node for an application it runs. For a global application the node's application filter excludes, the state in the cluster, kept on the application's node: its bundle never starts here, so the local state would say nothing.",
       resolve: (env: { source: ApplicationSource }) => (env.source.started ? 'STARTED' : 'STOPPED'),
     },
     system: {
@@ -57,10 +59,16 @@ export const ApplicationType: GraphQLType = generator.createObjectType({
     onNode: {
       type: nonNull(GraphQLBoolean),
       description:
-        "True for an application this cluster node runs. False for a global application the node's application filter excludes: its bundle is installed here, but XP keeps it stopped and refuses to start it on this node. A local, a system and a codeless application run on every node.",
+        "True for an application this cluster node runs. False for a global application the node's application filter excludes: its bundle is installed here, but XP never starts it on this node and refuses to; its state is then the cluster's, and a stop from here reaches the whole cluster. A local, a system and a codeless application run on every node.",
       // An XP that serializes no such flag lists only the applications it runs, so only an explicit
       // `false` counts.
       resolve: (env: { source: ApplicationSource }) => env.source.onThisNode !== false,
+    },
+    schemaWritable: {
+      type: nonNull(GraphQLBoolean),
+      description:
+        "True when XP's Schema library writes the schema of the application, so its descriptor, schema or icon can change after it was installed: always for a codeless application; for one installed from a bundle in DEV mode, and in PROD mode when `globalApplications.allowModificationInProd` of `com.enonic.xp.schema.cfg` is on. Never for a system or a local application.",
+      resolve: (env: { source: ApplicationSource }) => env.source.schemaWritable === true,
     },
     installedTime: {
       type: GraphQLString,

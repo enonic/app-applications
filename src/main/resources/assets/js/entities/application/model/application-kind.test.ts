@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applicationKindLabelKey, applicationKindOf, hasEditableSchema } from './application-kind';
+import { applicationKindLabelKey, applicationKindOf } from './application-kind';
 
 const INSTALLED = { system: false, local: false, codeless: false, version: '1.2.0' };
 
@@ -34,22 +34,5 @@ describe('applicationKindLabelKey', () => {
     expect(applicationKindLabelKey('LOCAL')).toBe('applications.kind.local');
     expect(applicationKindLabelKey('VIRTUAL')).toBe('applications.kind.virtual');
     expect(applicationKindLabelKey('GLOBAL')).toBe('applications.kind.global');
-  });
-});
-
-describe('hasEditableSchema', () => {
-  it('holds for a virtual application in either mode', () => {
-    expect(hasEditableSchema('VIRTUAL', false)).toBe(true);
-    expect(hasEditableSchema('VIRTUAL', true)).toBe(true);
-  });
-
-  it('holds for a global application in DEV mode only', () => {
-    expect(hasEditableSchema('GLOBAL', true)).toBe(true);
-    expect(hasEditableSchema('GLOBAL', false)).toBe(false);
-  });
-
-  it('never holds for a local or a system application', () => {
-    expect(hasEditableSchema('LOCAL', true)).toBe(false);
-    expect(hasEditableSchema('SYSTEM', true)).toBe(false);
   });
 });

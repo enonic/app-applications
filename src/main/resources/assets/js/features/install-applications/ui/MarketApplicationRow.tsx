@@ -5,7 +5,12 @@ import { useI18n } from '../../../shared/i18n';
 import { ItemLabel } from '../../../shared/ui/ItemLabel';
 import { ProgressButton } from '../../../shared/ui/ProgressButton';
 import type { MarketInstall } from '../model/install.store';
-import { canInstall, type MarketRow } from '../model/market-rows';
+import {
+  canInstall,
+  type MarketRow,
+  type UpdateBlock,
+  updateBlockLabelKey,
+} from '../model/market-rows';
 import {
   MARKET_ACTION_CELL_CLASS,
   MARKET_APP_CELL_CLASS,
@@ -17,8 +22,8 @@ import {
 export type MarketApplicationRowProps = {
   row: MarketRow;
   install?: MarketInstall;
-  /** Deployed locally: core refuses the update, so the button is there but disabled, and says why. */
-  local?: boolean;
+  /** Why core refuses the update, if it does: the button is there but disabled, and says why. */
+  updateBlock?: UpdateBlock;
   onInstall: (row: MarketRow) => void;
   'data-component'?: string;
 };
@@ -31,7 +36,7 @@ const TOOLTIP_DELAY = 300;
 export function MarketApplicationRow({
   row,
   install,
-  local = false,
+  updateBlock,
   onInstall,
   'data-component': componentName = MARKET_APPLICATION_ROW_NAME,
 }: MarketApplicationRowProps) {
@@ -39,7 +44,9 @@ export function MarketApplicationRow({
   const updateLabel = useI18n('applications.dialog.install.update');
   const installedLabel = useI18n('applications.dialog.install.installed');
   const marketLinkLabel = useI18n('applications.details.marketLink');
-  const localLabel = useI18n('applications.details.localNoUpdate');
+  // ? The hook runs whether or not there is a block, so the key of the local one stands in: a
+  // ? phrase resolved and not rendered.
+  const blockLabel = useI18n(updateBlockLabelKey(updateBlock ?? 'local'));
 
   const installing = install != null;
 
@@ -49,7 +56,7 @@ export function MarketApplicationRow({
       size="sm"
       label={row.status === 'update' ? updateLabel : installLabel}
       progress={installing ? (install.percent ?? 0) : undefined}
-      disabled={local}
+      disabled={updateBlock !== undefined}
       onClick={() => onInstall(row)}
       className="w-full max-lg:h-8 max-lg:px-2.5 max-lg:text-xs"
     />
@@ -91,8 +98,8 @@ export function MarketApplicationRow({
           <span className="text-sm opacity-30 max-lg:text-xs">{installedLabel}</span>
         )}
         {(canInstall(row) || installing) &&
-          (local ? (
-            <Tooltip value={localLabel} side="top" delay={TOOLTIP_DELAY} asChild>
+          (updateBlock !== undefined ? (
+            <Tooltip value={blockLabel} side="top" delay={TOOLTIP_DELAY} asChild>
               <span className="inline-flex w-full">{button}</span>
             </Tooltip>
           ) : (

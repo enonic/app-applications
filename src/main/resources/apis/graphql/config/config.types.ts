@@ -26,7 +26,7 @@ export const ConfigType: GraphQLType = generator.createObjectType({
     devMode: {
       type: nonNull(GraphQLBoolean),
       description:
-        'Whether XP runs in DEV mode, where the schema of an application installed from a bundle is written through the schema service; in PROD a new installation is what changes it.',
+        'Whether XP runs in DEV mode. Whether that lets the schema of an application be written is `schemaWritable` on the application: XP decides, from the mode and its own configuration.',
     },
     eventsUrl: {
       type: nonNull(GraphQLString),

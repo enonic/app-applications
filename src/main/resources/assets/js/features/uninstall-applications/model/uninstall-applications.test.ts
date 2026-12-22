@@ -17,11 +17,16 @@ function application(key: string, displayName: string): Application {
     local: false,
     codeless: false,
     onNode: true,
+    schemaWritable: false,
   };
 }
 
 const booster = application('com.enonic.app.booster', 'Booster');
 const fathom = application('com.enonic.app.fathom', 'Fathom');
+const virtual: Application = {
+  ...application('com.enonic.app.virtual', 'Virtual'),
+  codeless: true,
+};
 
 const notify = vi.fn();
 
@@ -39,10 +44,36 @@ describe('runUninstall', () => {
     expect($forceUninstallTargets.get()).toBeUndefined();
   });
 
+  // Core removes a codeless application with force only, and the confirmation is what passes it.
+  it('uninstalls a codeless application with force, which the confirmation stands for', async () => {
+    await runUninstall([virtual], notify);
+
+    expect(uninstallApplications).toHaveBeenCalledWith([virtual], notify, { force: true });
+  });
+
+  // The flag goes with the whole request: sent together, the codeless application would carry it
+  // onto a modified schema of the other, which the second question is for.
+  it('keeps the codeless applications apart from the others, so force reaches only them', async () => {
+    await runUninstall([booster, virtual, fathom], notify);
+
+    expect(uninstallApplications).toHaveBeenNthCalledWith(1, [virtual], notify, { force: true });
+    expect(uninstallApplications).toHaveBeenNthCalledWith(2, [booster, fathom], notify, {
+      force: false,
+    });
+  });
+
+  it('collects what core refused from both requests', async () => {
+    vi.mocked(uninstallApplications).mockResolvedValueOnce([]).mockResolvedValueOnce([fathom]);
+
+    await runUninstall([virtual, fathom], notify);
+
+    expect($forceUninstallTargets.get()).toEqual([fathom]);
+  });
+
   // Core asking for force is the operator's question: the applications it refused are what the
   // dialog opens on, not the whole confirmation.
   it('puts the applications core wants force for to the operator', async () => {
-    vi.mocked(uninstallApplications).mockResolvedValue([fathom]);
+    vi.mocked(uninstallApplications).mockResolvedValueOnce([]).mockResolvedValueOnce([fathom]);
 
     await runUninstall([booster, fathom], notify);
 

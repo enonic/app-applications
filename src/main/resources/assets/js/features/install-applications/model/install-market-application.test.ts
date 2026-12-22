@@ -42,7 +42,9 @@ const installed = {
 
 beforeEach(() => {
   $marketInstalls.set({});
-  closeForceInstallConfirm();
+  while ($forceInstallTarget.get() !== undefined) {
+    closeForceInstallConfirm();
+  }
   vi.mocked(installApplication).mockReset();
   vi.mocked(installApplication).mockResolvedValue(ok(installed));
   vi.mocked(marketLoadSettled).mockReset();

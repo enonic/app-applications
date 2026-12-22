@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { Config } from './config';
-import { $config, hasVirtualHosts, isDevMode, setConfig } from './config.store';
+import { $config, hasVirtualHosts, setConfig } from './config.store';
 
 function config(overrides: Partial<Config> = {}): Config {
   return {
@@ -10,25 +10,12 @@ function config(overrides: Partial<Config> = {}): Config {
     eventsUrl: '/_/admin:events',
     serverAppUrl: '/_/server:app',
     vhostsEnabled: false,
-    devMode: false,
     ...overrides,
   };
 }
 
 afterEach(() => {
   $config.set(undefined);
-});
-
-describe('isDevMode', () => {
-  it('answers the mode XP runs in, and false before the bootstrap', () => {
-    expect(isDevMode()).toBe(false);
-
-    setConfig(config({ devMode: true }));
-    expect(isDevMode()).toBe(true);
-
-    setConfig(config({ devMode: false }));
-    expect(isDevMode()).toBe(false);
-  });
 });
 
 describe('hasVirtualHosts', () => {

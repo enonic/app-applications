@@ -49,19 +49,13 @@ export function UninstallApplicationsDialog({
   const acknowledgeOne = useI18n('applications.dialog.uninstall.acknowledgeOne');
   const acknowledgeMany = useI18n('applications.dialog.uninstall.acknowledge', virtualCount);
 
-  // A codeless application is nothing but the descriptor and schema the uninstall removes, which XP
-  // does with `force` only: the confirmation is what passes the flag.
-  // ? The flag goes with the whole request, so a schema modified after its application was installed
-  // ? is not asked about separately in a pick that has a codeless application in it: what exists as
-  // ? nodes only goes, and XP only has such a schema in DEV mode.
-  const codeless = picked.some((application) => application.codeless);
   const acknowledgeRef = useRef<HTMLInputElement>(null);
 
   const handleConfirm = (): void => {
     closeUninstallDialog();
 
     if (targets !== undefined) {
-      void runUninstall(targets, notify, { force: codeless });
+      void runUninstall(targets, notify);
     }
   };
 

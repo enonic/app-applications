@@ -21,9 +21,10 @@ export function applicationStateLabelKey(state: ApplicationDisplayState): string
 export const NO_STATE = '\u2014';
 
 /**
- * The state cell of a row: XP's state on this node, localized by `label`, or a dash for a codeless
- * application, for which nothing runs, while the header and the State filter still call it
- * installed. An application this node does not run reads stopped, which is what it is here.
+ * The state cell of a row: XP's state, localized by `label`, or a dash for a codeless application,
+ * for which nothing runs, while the header and the State filter still call it installed. For an
+ * application this node does not run the state is the cluster's, so the cell reads started while it
+ * runs elsewhere; the dimming is what says it does not run here.
  */
 export function applicationStateCell(
   { state, codeless }: Pick<Application, 'state' | 'codeless'>,
@@ -80,7 +81,7 @@ export function toApplicationRow(
     icon,
     meta: meta.length === 0 ? undefined : meta,
     // Nothing of the application runs on this node when it is stopped, or when the node's application
-    // filter excludes it: the row reads the same either way.
+    // filter excludes it, whatever the cluster state its cell shows: the row reads the same either way.
     dimmed: application.state === 'STOPPED' || !application.onNode,
     // An application XP ships is not the operator's to act on, so its row opens and navigates like any
     // other but cannot be ticked.

@@ -46,13 +46,46 @@ export function canInstall({ status }: MarketRow): boolean {
 }
 
 /**
- * The keys deployed locally. ! Core refuses a global install over a local application, so a row under one
- * of these has an update it can show but not apply.
+ * Why core refuses to install the market version over an installed application: it is deployed
+ * locally, or this cluster node does not run it. The button is there but disabled, and says which.
  */
-export function localKeysOf(
-  applications: readonly Pick<Application, 'key' | 'local'>[],
-): ReadonlySet<string> {
-  return new Set(applications.filter(({ local }) => local).map(({ key }) => key));
+export type UpdateBlock = 'local' | 'offNode';
+
+const UPDATE_BLOCK_LABEL_KEYS: Record<UpdateBlock, string> = {
+  local: 'applications.details.localNoUpdate',
+  offNode: 'applications.details.offNodeNoUpdate',
+};
+
+// ! Core refuses a global install over a local application from any node, and refuses any install
+// ! on a node whose application filter excludes the application: an update of an installed one is
+// ! the one install the section can see coming. A local application runs on every node, so the two
+// ! never meet; local is named first all the same, since that refusal is the older and the wider.
+export function updateBlockOf({
+  local,
+  onNode,
+}: Pick<Application, 'local' | 'onNode'>): UpdateBlock | undefined {
+  if (local) {
+    return 'local';
+  }
+  return onNode ? undefined : 'offNode';
+}
+
+export function updateBlockLabelKey(block: UpdateBlock): string {
+  return UPDATE_BLOCK_LABEL_KEYS[block];
+}
+
+/** The installed applications whose market row shows an update it cannot apply, by key, with why. */
+export function updateBlocksOf(
+  applications: readonly Pick<Application, 'key' | 'local' | 'onNode'>[],
+): ReadonlyMap<string, UpdateBlock> {
+  const blocks = new Map<string, UpdateBlock>();
+  for (const application of applications) {
+    const block = updateBlockOf(application);
+    if (block !== undefined) {
+      blocks.set(application.key, block);
+    }
+  }
+  return blocks;
 }
 
 /** Whether an update crosses a major version — the one case worth asking about, since behaviour may change. */

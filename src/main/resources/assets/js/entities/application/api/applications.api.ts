@@ -24,6 +24,7 @@ const APPLICATION_FIELDS = `
   local
   codeless
   onNode
+  schemaWritable
   installedTime
   modifiedTime
   systemVersion
@@ -55,6 +56,7 @@ type ApplicationRowDto = {
   local: boolean;
   codeless: boolean;
   onNode: boolean;
+  schemaWritable: boolean;
   installedTime: string | null;
   modifiedTime: string | null;
   systemVersion: string | null;
@@ -96,7 +98,7 @@ export type InstallFromUrlParams = {
   /**
    * Install over an application whose descriptor or schema exists as nodes only — a codeless one, or
    * one whose schema was modified after it was installed. Without it core refuses with a 409, which
-   * arrives as a `ForceRequiredError`.
+   * arrives as a `ForceRequiredError`; with it a 409 is the failure it says it is.
    */
   force?: boolean;
 };
@@ -155,7 +157,7 @@ export function postInstallApplicationFromUrl({
     body: { URL: url, ...(sha512 != null && { sha512 }), ...(force && { force }) },
   })
     .map(toInstalledApplication)
-    .mapErr(toInstallError);
+    .mapErr((error) => toInstallError(error, force));
 }
 
 /** Installs an application from a jar the operator picked, through XP's `server:app` api. */
@@ -178,7 +180,7 @@ export function postInstallApplicationFromFile({
 
   return requestUploadJson<InstalledApplicationDto>(endpoint, { formData, onProgress })
     .map(toInstalledApplication)
-    .mapErr(toInstallError);
+    .mapErr((error) => toInstallError(error, force));
 }
 
 // *
@@ -187,9 +189,12 @@ export function postInstallApplicationFromFile({
 
 // ! 409 is the one status core gives a meaning of its own on either install endpoint: the
 // ! application in place is codeless, or its schema was modified after it was installed, and the
-// ! same request with `force` installs. Every other status is the failure it says it is.
-function toInstallError(error: AppError): AppError {
-  return error instanceof RequestError && error.status === 409
+// ! same request with `force` installs. Core answers 409 for a url outside its allowlist or
+// ! without the checksum it requires as well, and nothing in the response tells the two apart. So
+// ! a 409 on a request that carried `force` already is the failure it says it is, with core's
+// ! message: asking again would ask without end. Every other status is the failure it says it is.
+function toInstallError(error: AppError, force: boolean): AppError {
+  return !force && error instanceof RequestError && error.status === 409
     ? new ForceRequiredError(error.message, error)
     : error;
 }
@@ -241,6 +246,7 @@ function toApplication(dto: ApplicationRowDto, iconUrls: IconUrls): Application 
     local: dto.local,
     codeless: dto.codeless,
     onNode: dto.onNode,
+    schemaWritable: dto.schemaWritable,
     icon: iconUrls.get(dto.key),
     installedTime: dto.installedTime ?? undefined,
     modifiedTime: dto.modifiedTime ?? undefined,

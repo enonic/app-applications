@@ -18,6 +18,10 @@ export type Application = {
   displayName: string;
   description?: string;
   version?: string;
+  /**
+   * On this cluster node for an application it runs. For one it does not run (`onNode` false), the
+   * state in the cluster: its bundle never starts here, so the local state would say nothing.
+   */
   state: ApplicationState;
   system: boolean;
   local: boolean;
@@ -28,10 +32,17 @@ export type Application = {
   codeless: boolean;
   /**
    * Run by this cluster node. False for a global application the node's application filter
-   * excludes: its bundle is installed here, but XP keeps it stopped and refuses to start it on this
-   * node. A local, a system and a codeless application run on every node.
+   * excludes: its bundle is installed here, but XP never starts it on this node and refuses to; a
+   * stop from here reaches the whole cluster. A local, a system and a codeless application run on
+   * every node.
    */
   onNode: boolean;
+  /**
+   * XP's Schema library writes its schema, so its descriptor, schema or icon can change after it
+   * was installed: always for a codeless application, for one installed from a bundle in DEV mode or
+   * where XP is configured to allow it in PROD. Never for a system or a local application.
+   */
+  schemaWritable: boolean;
   icon?: string;
   /** When it was last installed or created; an install over it moves the time, a schema edit does not. */
   installedTime?: string;

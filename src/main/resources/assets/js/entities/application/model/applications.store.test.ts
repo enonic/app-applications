@@ -22,6 +22,7 @@ function application(key: string, displayName = key): Application {
     local: false,
     codeless: false,
     onNode: true,
+    schemaWritable: false,
   };
 }
 

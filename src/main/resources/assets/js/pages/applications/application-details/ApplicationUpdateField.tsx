@@ -3,7 +3,12 @@ import { useStore } from '@nanostores/preact';
 
 import type { Application } from '../../../entities/application';
 import { useMarketApplication } from '../../../entities/market';
-import { $marketInstalls, startMarketUpdate } from '../../../features/install-applications';
+import {
+  $marketInstalls,
+  startMarketUpdate,
+  updateBlockLabelKey,
+  updateBlockOf,
+} from '../../../features/install-applications';
 import { formatDate } from '../../../shared/format';
 import { useHostFrame } from '../../../shared/host';
 import { i18n, useI18n } from '../../../shared/i18n';
@@ -32,7 +37,10 @@ export function ApplicationUpdateField({
   const { notify } = useHostFrame();
 
   const updateLabel = useI18n('applications.action.update');
-  const localLabel = useI18n('applications.details.localNoUpdate');
+  const updateBlock = updateBlockOf(application);
+  // ? The hook runs whether or not there is a block, so the key of the local one stands in: a
+  // ? phrase resolved and not rendered.
+  const blockLabel = useI18n(updateBlockLabelKey(updateBlock ?? 'local'));
 
   if (marketApplication?.updateAvailable !== true) {
     return null;
@@ -50,7 +58,7 @@ export function ApplicationUpdateField({
       size="sm"
       className="w-40"
       progress={install == null ? undefined : (install.percent ?? 0)}
-      disabled={application.local}
+      disabled={updateBlock !== undefined}
       onClick={() => startMarketUpdate(marketApplication, notify)}
     />
   );
@@ -67,8 +75,8 @@ export function ApplicationUpdateField({
             : i18n('applications.details.updateVersion', version, formatDate(versionDate))}
         </span>
 
-        {application.local ? (
-          <Tooltip value={localLabel} side="top" delay={TOOLTIP_DELAY} asChild>
+        {updateBlock !== undefined ? (
+          <Tooltip value={blockLabel} side="top" delay={TOOLTIP_DELAY} asChild>
             <span className={`inline-flex w-40`}>{button}</span>
           </Tooltip>
         ) : (

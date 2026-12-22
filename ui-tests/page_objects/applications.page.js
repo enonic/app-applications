@@ -198,7 +198,7 @@ class ApplicationsPage extends BrowsePage {
 
   // 'Started' / 'Stopped' (appConst.APP_STATE.*) - the last cell of the row - or undefined for a
   // codeless application: the cell reads a dash (appConst.NO_STATE), there is no state to show. An
-  // application this cluster node's filter excludes reads 'Stopped', as it is here.
+  // application this cluster node's filter excludes reads the state it has in the cluster.
   async getApplicationState(key) {
     const cells = await this.getRowMetaCells(key);
     const state = cells.length < 3 ? undefined : cells[2];

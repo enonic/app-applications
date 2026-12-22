@@ -311,7 +311,8 @@ class ApplicationDetails extends DetailsPanel {
 
   // When the application's schema, descriptor or icon was last edited through XP's libraries, in
   // the same format; the install time until the first edit. Shown only for an application whose
-  // schema can be edited - a virtual one, or a global one on an XP in DEV mode.
+  // schema XP writes: a codeless one anywhere, a global one on an XP in DEV mode or configured to
+  // allow it in PROD; never a local or a system one.
   getLastModified() {
     return this.getFieldValue(SECTION.DETAILS, FIELD.LAST_MODIFIED);
   }
@@ -355,7 +356,8 @@ class ApplicationDetails extends DetailsPanel {
     return buttons.length > 0 && (await buttons[0].isDisplayed());
   }
 
-  // A local application cannot be updated from the market: the button is shown disabled.
+  // A local application, or one this node does not run, cannot be updated from the market: the
+  // button is shown disabled.
   async isUpdateButtonEnabled() {
     const field = await this.findField(SECTION.DETAILS, FIELD.UPDATE_AVAILABLE);
     if (field === undefined) {

@@ -134,6 +134,8 @@ describe("applications.grid.filter.spec - narrowing the grid: by the free text o
     await applicationsPage.clickOnRowByKey(SYSTEM_APP.key);
     await applicationDetails.waitForTitle(SYSTEM_APP.displayName);
     assert.equal(await applicationDetails.getType(), appConst.APP_KIND.SYSTEM);
+    // No 'Installed' for an application XP ships: the only time it has is the last start of XP.
+    assert.equal(await applicationDetails.getInstalled(), undefined);
     assert.equal(
       await applicationsPage.getApplicationKind(SYSTEM_APP.key),
       appConst.APP_KIND.SYSTEM,

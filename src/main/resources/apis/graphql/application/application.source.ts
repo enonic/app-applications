@@ -6,12 +6,13 @@ import {
   type ApplicationDescriptor,
 } from '/lib/xp/app';
 
-// TODO: Fold `codeless`, `onThisNode` and `installedTime` into `Application` once
+// TODO: Fold `codeless`, `onThisNode`, `schemaWritable` and `installedTime` into `Application` once
 // `@enonic-types/lib-app` 8.2 is published: XP 8.2 always serializes them, the 8.1 types only lack them.
 export type ApplicationSource = Application & {
   descriptor: ApplicationDescriptor | null;
   codeless?: boolean;
   onThisNode?: boolean;
+  schemaWritable?: boolean;
   installedTime?: string | null;
 };
 

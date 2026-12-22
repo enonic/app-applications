@@ -4,9 +4,7 @@ import {
   type Application,
   applicationKindLabelKey,
   applicationKindOf,
-  hasEditableSchema,
 } from '../../../entities/application';
-import { isDevMode } from '../../../shared/config';
 import { formatDateTime } from '../../../shared/format';
 import { useI18n } from '../../../shared/i18n';
 import { DetailsPanel } from '../../../widgets/details-panel/DetailsPanel';
@@ -28,6 +26,8 @@ export function ApplicationSummarySection({
     key,
     description,
     version,
+    system,
+    schemaWritable,
     installedTime,
     modifiedTime,
     systemVersion,
@@ -35,9 +35,7 @@ export function ApplicationSummarySection({
     vendorUrl,
   } = application;
 
-  const kind = applicationKindOf(application);
-  const kindLabel = useI18n(applicationKindLabelKey(kind));
-  const editable = hasEditableSchema(kind, isDevMode());
+  const kindLabel = useI18n(applicationKindLabelKey(applicationKindOf(application)));
   const vendorLinkLabel = useI18n('applications.details.vendorLink');
   const systemRequired = systemVersionRequirement(systemVersion);
 
@@ -57,16 +55,19 @@ export function ApplicationSummarySection({
       )}
 
       {/* ? The install or creation time, and the time a schema, descriptor or icon edit through
-          XP's libraries last moved — not the time the bundle was last started, which is all a
-          local or a system application has. The second is shown for an application whose schema
-          can be edited at all, whether or not it has been: it reads the install time until then. */}
-      {installedTime !== undefined && (
+          XP's libraries last moved. An application without a node has neither: XP answers the time
+          its bundle was last installed, which for a system application is the last start of XP and
+          says nothing, so it is left out; for a local application it is the last deploy of its jar,
+          which is close enough to an install to show. The second is shown for an application whose
+          schema XP writes at all, whether or not it has been written: it reads the install time
+          until then. XP says which, since its rule reads the run mode and its own configuration. */}
+      {installedTime !== undefined && !system && (
         <DetailsPanel.Field labelKey="applications.details.installed">
           {formatDateTime(installedTime)}
         </DetailsPanel.Field>
       )}
 
-      {modifiedTime !== undefined && editable && (
+      {modifiedTime !== undefined && schemaWritable && (
         <DetailsPanel.Field labelKey="applications.details.modified">
           {formatDateTime(modifiedTime)}
         </DetailsPanel.Field>

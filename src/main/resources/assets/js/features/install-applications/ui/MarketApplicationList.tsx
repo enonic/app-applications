@@ -3,7 +3,7 @@ import { Button, cn, Skeleton } from '@enonic/ui';
 import type { MarketApplicationsState } from '../../../entities/market';
 import { useI18n } from '../../../shared/i18n';
 import type { MarketInstall } from '../model/install.store';
-import type { MarketRow } from '../model/market-rows';
+import type { MarketRow, UpdateBlock } from '../model/market-rows';
 import {
   MARKET_ACTION_CELL_CLASS,
   MARKET_APP_CELL_CLASS,
@@ -19,8 +19,8 @@ export type MarketApplicationListProps = {
   /** Whether the search narrowed the list — an empty result then means no match, not an empty catalogue. */
   narrowed: boolean;
   installs: Readonly<Record<string, MarketInstall>>;
-  /** The applications deployed locally, whose rows show an update they cannot apply. */
-  localKeys: ReadonlySet<string>;
+  /** The installed applications whose rows show an update they cannot apply, by key, with why. */
+  updateBlocks: ReadonlyMap<string, UpdateBlock>;
   onInstall: (row: MarketRow) => void;
   onRetry: () => void;
   /** On whichever root the state renders: the skeleton, the message, or the list. */
@@ -37,7 +37,7 @@ export function MarketApplicationList({
   rows,
   narrowed,
   installs,
-  localKeys,
+  updateBlocks,
   onInstall,
   onRetry,
   'data-component': componentName = MARKET_APPLICATION_LIST_NAME,
@@ -101,7 +101,7 @@ export function MarketApplicationList({
           key={row.key}
           row={row}
           install={installs[row.key]}
-          local={localKeys.has(row.key)}
+          updateBlock={updateBlocks.get(row.key)}
           onInstall={onInstall}
         />
       ))}

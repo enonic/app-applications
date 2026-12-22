@@ -13,6 +13,7 @@ function application(key: string, overrides: Partial<Application> = {}): Applica
     local: false,
     codeless: false,
     onNode: true,
+    schemaWritable: false,
     ...overrides,
   };
 }

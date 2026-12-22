@@ -16,7 +16,6 @@ const CONFIG = {
   eventsUrl: '/_/admin:events',
   serverAppUrl: '/_/server:app',
   vhostsEnabled: false,
-  devMode: false,
 };
 const PHRASES = { 'applications.heading': 'Applications' };
 

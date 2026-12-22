@@ -19,7 +19,7 @@ import { marketInstallIntent, runMarketInstall } from '../model/install-market-a
 import { $marketInstalls } from '../model/install.store';
 import { JAR_ACCEPT } from '../model/jar-files';
 import { filterMarketRows, marketFields } from '../model/market-filter';
-import { localKeysOf, toMarketRow, type MarketRow } from '../model/market-rows';
+import { toMarketRow, type MarketRow, updateBlocksOf } from '../model/market-rows';
 import { marketView } from '../model/market-view';
 import { runJarUpload } from '../model/upload-applications';
 import { ConfirmForceInstall } from './ConfirmForceInstall';
@@ -71,7 +71,7 @@ export function InstallApplicationsDialogContent({
   const searched = useMemo(() => marketView(items, textOf(query)), [items, query]);
   const rows = useMemo(() => filterMarketRows(searched, query), [searched, query]);
 
-  const localKeys = useMemo(() => localKeysOf(applications), [applications]);
+  const updateBlocks = useMemo(() => updateBlocksOf(applications), [applications]);
 
   const fields = useMemo(
     () =>
@@ -174,7 +174,7 @@ export function InstallApplicationsDialogContent({
                   rows={rows}
                   narrowed={query.length > 0}
                   installs={installs}
-                  localKeys={localKeys}
+                  updateBlocks={updateBlocks}
                   onInstall={handleInstall}
                   onRetry={() => void loadMarketApplications()}
                 />

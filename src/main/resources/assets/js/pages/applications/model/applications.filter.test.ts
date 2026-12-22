@@ -31,6 +31,7 @@ function application(
     local: false,
     codeless,
     onNode: true,
+    schemaWritable: false,
   };
 }
 

@@ -55,6 +55,7 @@ function application(key: string, displayName: string): Application {
     local: false,
     codeless: false,
     onNode: true,
+    schemaWritable: false,
   };
 }
 

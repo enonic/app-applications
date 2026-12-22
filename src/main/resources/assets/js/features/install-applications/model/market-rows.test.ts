@@ -4,7 +4,10 @@ import type { MarketApplication } from '../../../entities/market';
 import {
   canInstall,
   isMajorUpdate,
-  localKeysOf,
+  type UpdateBlock,
+  updateBlockLabelKey,
+  updateBlockOf,
+  updateBlocksOf,
   type MarketRow,
   searchMarketRows,
   sortMarketRows,
@@ -110,19 +113,51 @@ describe('canInstall', () => {
   });
 });
 
-describe('localKeysOf', () => {
-  it('keeps the keys of the applications deployed locally', () => {
-    const keys = localKeysOf([
-      { key: 'com.enonic.app.booster', local: true },
-      { key: 'com.enonic.app.fathom', local: false },
-    ]);
-
-    expect([...keys]).toEqual(['com.enonic.app.booster']);
+describe('updateBlockOf', () => {
+  it('blocks the update of a local application', () => {
+    expect(updateBlockOf({ local: true, onNode: true })).toBe('local');
   });
 
-  it('answers an empty set where nothing is local', () => {
-    expect(localKeysOf([{ key: 'com.enonic.app.fathom', local: false }]).size).toBe(0);
-    expect(localKeysOf([]).size).toBe(0);
+  it('blocks the update of an application this node does not run', () => {
+    expect(updateBlockOf({ local: false, onNode: false })).toBe('offNode');
+  });
+
+  it('names local first should an application be both', () => {
+    expect(updateBlockOf({ local: true, onNode: false })).toBe('local');
+  });
+
+  it('leaves a global application this node runs alone', () => {
+    expect(updateBlockOf({ local: false, onNode: true })).toBeUndefined();
+  });
+
+  it('has a phrase for each block', () => {
+    const blocks: UpdateBlock[] = ['local', 'offNode'];
+    expect(blocks.map(updateBlockLabelKey)).toEqual([
+      'applications.details.localNoUpdate',
+      'applications.details.offNodeNoUpdate',
+    ]);
+  });
+});
+
+describe('updateBlocksOf', () => {
+  it('keys the blocked applications by their key, with why', () => {
+    const blocks = updateBlocksOf([
+      { key: 'com.enonic.app.booster', local: true, onNode: true },
+      { key: 'com.enonic.app.fathom', local: false, onNode: true },
+      { key: 'com.enonic.app.myapp2', local: false, onNode: false },
+    ]);
+
+    expect([...blocks]).toEqual([
+      ['com.enonic.app.booster', 'local'],
+      ['com.enonic.app.myapp2', 'offNode'],
+    ]);
+  });
+
+  it('answers an empty map where nothing is blocked', () => {
+    expect(
+      updateBlocksOf([{ key: 'com.enonic.app.fathom', local: false, onNode: true }]).size,
+    ).toBe(0);
+    expect(updateBlocksOf([]).size).toBe(0);
   });
 });
 

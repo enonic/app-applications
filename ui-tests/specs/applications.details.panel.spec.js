@@ -80,8 +80,8 @@ describe('applications.details.panel.spec - the details panel of an application:
       'The version installed should be the one the row shows',
     );
     assert.equal(await applicationDetails.getKey(), SIMPLE_SITE.key);
-    // Every installed application has the time it was installed at. 'Last modified' is shown for
-    // an application whose schema can be edited, which a local application's cannot be.
+    // A local application shows the time its jar was last deployed as 'Installed'. 'Last modified'
+    // is shown for an application whose schema can be edited, which a local application's cannot be.
     let installed = await applicationDetails.getInstalled();
     assert.ok(
       installed !== undefined && installed.length > 0,

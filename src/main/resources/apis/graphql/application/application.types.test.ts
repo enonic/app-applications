@@ -45,6 +45,12 @@ describe('ApplicationType flags', () => {
     expect(resolve('onNode', {})).toBe(true);
   });
 
+  it('reports a writable schema as lib-app says and defaults to false', () => {
+    expect(resolve('schemaWritable', { schemaWritable: true })).toBe(true);
+    expect(resolve('schemaWritable', { schemaWritable: false })).toBe(false);
+    expect(resolve('schemaWritable', {})).toBe(false);
+  });
+
   it('no longer serves the schema flag lib-app renamed', () => {
     expect(fields).not.toHaveProperty('schema');
   });

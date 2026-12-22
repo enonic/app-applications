@@ -26,7 +26,6 @@ const CONFIG = {
   eventsUrl: '/_/admin:events',
   serverAppUrl: '/_/server:app',
   vhostsEnabled: false,
-  devMode: false,
 } satisfies Config;
 
 const ROW = {
@@ -92,6 +91,7 @@ describe('fetchApplications', () => {
             local: false,
             codeless: false,
             onNode: true,
+            schemaWritable: true,
             installedTime: '2026-05-01T08:00:00Z',
             modifiedTime: '2026-05-07T12:42:39Z',
             systemVersion: '[7.15.0,8.0.0)',
@@ -116,6 +116,7 @@ describe('fetchApplications', () => {
         local: false,
         codeless: false,
         onNode: true,
+        schemaWritable: true,
         icon: undefined,
         installedTime: '2026-05-01T08:00:00Z',
         modifiedTime: '2026-05-07T12:42:39Z',
@@ -140,6 +141,7 @@ describe('fetchApplications', () => {
             local: true,
             codeless: true,
             onNode: true,
+            schemaWritable: true,
             installedTime: null,
             modifiedTime: null,
             systemVersion: null,
@@ -163,6 +165,7 @@ describe('fetchApplications', () => {
         local: true,
         codeless: true,
         onNode: true,
+        schemaWritable: true,
         icon: undefined,
         installedTime: undefined,
         modifiedTime: undefined,
@@ -432,6 +435,22 @@ describe('postInstallApplicationFromUrl', () => {
     expect(error.message).toBe('Cannot install over codeless application');
   });
 
+  // Core answers 409 for a url outside its allowlist or without a checksum too, and the response does
+  // not say which. A request that carried force already cannot be asked about again.
+  it('fails with the reason core gave when a 409 answers a request sent with force', async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(
+        new Response('{"message":"SHA512 checksum is required for pull"}', { status: 409 }),
+      );
+
+    const result = await postInstallApplicationFromUrl({ url: DOWNLOAD_URL, force: true });
+
+    const error = result._unsafeUnwrapErr();
+    expect(error).not.toBeInstanceOf(ForceRequiredError);
+    expect(error.message).toBe('SHA512 checksum is required for pull');
+  });
+
   it('fails before the request when the configuration is not read yet', async () => {
     $config.set(undefined);
     globalThis.fetch = vi.fn();
@@ -508,6 +527,16 @@ describe('postInstallApplicationFromFile', () => {
 
     const error = result._unsafeUnwrapErr();
     expect(error).toBeInstanceOf(ForceRequiredError);
+    expect(error.message).toBe('Cannot install over codeless application');
+  });
+
+  it('fails with the reason core gave when a 409 answers a jar sent with force', async () => {
+    respondWithUpload(409, '{"message":"Cannot install over codeless application"}');
+
+    const result = await postInstallApplicationFromFile({ file: jar, force: true });
+
+    const error = result._unsafeUnwrapErr();
+    expect(error).not.toBeInstanceOf(ForceRequiredError);
     expect(error.message).toBe('Cannot install over codeless application');
   });
 

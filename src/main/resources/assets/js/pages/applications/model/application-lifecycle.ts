@@ -3,8 +3,9 @@ import { $config } from '../../../shared/config';
 
 // A codeless application is always started: XP refuses to start or stop one, so neither is offered.
 // Nor is a start for an application this node does not run: XP refuses to start a global application
-// from a node whose application filter excludes it. A stop goes through from any node, so that one
-// running when the filter came to exclude it can be stopped here like anywhere else.
+// from a node whose application filter excludes it. A stop goes through from any node and reaches
+// the whole cluster, and the state of such an application is the cluster's, so one running elsewhere
+// is stoppable from here like anywhere else.
 export function isStartable(application: Application): boolean {
   return application.state === 'STOPPED' && !application.codeless && application.onNode;
 }

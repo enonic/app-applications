@@ -22,6 +22,7 @@ function application(overrides: Partial<Application> = {}): Application {
     local: false,
     codeless: false,
     onNode: true,
+    schemaWritable: false,
     ...overrides,
   };
 }

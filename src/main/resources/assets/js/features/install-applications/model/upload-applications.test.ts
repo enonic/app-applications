@@ -30,7 +30,9 @@ beforeEach(() => {
   raised.length = 0;
   setPhrases({ 'applications.dialog.install.notJar': '{0} is not a jar file' }, 'en');
   openInstallDialog();
-  closeForceInstallConfirm();
+  while ($forceInstallTarget.get() !== undefined) {
+    closeForceInstallConfirm();
+  }
   vi.mocked(uploadApplications).mockReset();
   vi.mocked(uploadApplications).mockResolvedValue([]);
 });
