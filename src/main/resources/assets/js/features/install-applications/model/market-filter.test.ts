@@ -90,13 +90,16 @@ describe('filterMarketRows', () => {
     expect(filterMarketRows([anonymous], EMPTY_FILTER)).toEqual([anonymous]);
   });
 
-  it('ORs the values of a field and ANDs the fields', () => {
+  it('ORs the values of a term and ANDs the terms', () => {
+    expect(filterMarketRows(rows, [fieldTerm(LICENSE_FIELD, 'gpl-2.0', 'enonic license')])).toEqual(
+      [fresh, current],
+    );
     expect(
       filterMarketRows(rows, [
         fieldTerm(LICENSE_FIELD, 'gpl-2.0'),
         fieldTerm(LICENSE_FIELD, 'enonic license'),
       ]),
-    ).toEqual([fresh, current]);
+    ).toEqual([]);
     expect(
       filterMarketRows(rows, [fieldTerm(INSTALLED_FIELD, YES), fieldTerm(VENDOR_FIELD, 'enonic')]),
     ).toEqual([current, ahead]);
