@@ -111,12 +111,15 @@ describe('filterApplications', () => {
       fathom,
     ]);
     expect(
+      filterApplications(all, [fieldTerm(STATE_FIELD, 'STOPPED', 'STARTED')], new Set()),
+    ).toEqual(all);
+    expect(
       filterApplications(
         all,
         [fieldTerm(STATE_FIELD, 'STOPPED'), fieldTerm(STATE_FIELD, 'STARTED')],
         new Set(),
       ),
-    ).toEqual(all);
+    ).toEqual([]);
   });
 
   it('narrows by whether the market has a newer version', () => {

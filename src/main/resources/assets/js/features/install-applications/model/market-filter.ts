@@ -1,4 +1,4 @@
-import { valuesOf, type FilterField, type FilterQuery, type FilterValue } from '@enonic/ui-kit';
+import { passesField, type FilterField, type FilterQuery, type FilterValue } from '@enonic/ui-kit';
 import { BellDot, Building2, Download, Scale } from 'lucide-react';
 
 import type { MarketRow } from './market-rows';
@@ -34,7 +34,7 @@ export type MarketFieldLabels = {
 };
 
 /**
- * The rows every field's terms let through: values of one field ORed, fields ANDed. `except` leaves one
+ * The rows every field's terms let through: the values of a term ORed, the terms ANDed. `except` leaves one
  * field out, which is how that field's own counts are taken.
  */
 export function filterMarketRows(
@@ -42,14 +42,12 @@ export function filterMarketRows(
   query: FilterQuery,
   except?: MarketFieldId,
 ): MarketRow[] {
-  const terms = FIELD_IDS.filter((field) => field !== except).map(
-    (field) => [field, valuesOf(query, field)] as const,
-  );
+  const fields = FIELD_IDS.filter((field) => field !== except);
 
   return rows.filter((row) =>
-    terms.every(([field, values]) => {
+    fields.every((field) => {
       const value = valueOf(field, row);
-      return values.size === 0 || (value !== undefined && values.has(value));
+      return passesField(query, field, ...(value === undefined ? [] : [value]));
     }),
   );
 }

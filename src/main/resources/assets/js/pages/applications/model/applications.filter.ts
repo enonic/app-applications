@@ -1,4 +1,4 @@
-import { valuesOf, type FilterField, type FilterQuery, type FilterValue } from '@enonic/ui-kit';
+import { passesField, type FilterField, type FilterQuery, type FilterValue } from '@enonic/ui-kit';
 import { BellDot, Power } from 'lucide-react';
 
 import type { Application, ApplicationState } from '../../../entities/application';
@@ -49,7 +49,7 @@ export function searchApplications(
 }
 
 /**
- * The applications every field's terms let through: values of one field ORed, fields ANDed. `except`
+ * The applications every field's terms let through: the values of a term ORed, the terms ANDed. `except`
  * leaves one field out, which is how that field's own counts are taken.
  *
  * `upgradable` holds the keys the market has a newer version of.
@@ -60,12 +60,10 @@ export function filterApplications(
   upgradable: Pick<ReadonlySet<string>, 'has'>,
   except?: ApplicationFieldId,
 ): Application[] {
-  const terms = FIELD_IDS.filter((field) => field !== except).map(
-    (field) => [field, valuesOf(query, field)] as const,
-  );
+  const fields = FIELD_IDS.filter((field) => field !== except);
 
   return applications.filter((application) =>
-    terms.every(([field, values]) => passes(field, application, values, upgradable)),
+    fields.every((field) => passesField(query, field, valueOf(field, application, upgradable))),
   );
 }
 
@@ -105,17 +103,16 @@ export function applicationFields(
 // * Internal
 // *
 
-function passes(
+function valueOf(
   field: ApplicationFieldId,
   application: Application,
-  values: ReadonlySet<string>,
   upgradable: Pick<ReadonlySet<string>, 'has'>,
-): boolean {
+): string {
   switch (field) {
     case STATE_FIELD:
-      return values.size === 0 || values.has(application.state);
+      return application.state;
     case UPGRADE_FIELD:
-      return values.size === 0 || values.has(upgradable.has(application.key) ? YES : NO);
+      return upgradable.has(application.key) ? YES : NO;
   }
 }
 
